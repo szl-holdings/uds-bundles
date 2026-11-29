@@ -17,7 +17,6 @@ tags:
 - receipts
 - audit-log
 - slsa-provenance
-- doi:10.5281/zenodo.24239896
 pretty_name: UDS Governance Receipts — Decision Audit Log
 size_categories:
 - n<1K
@@ -52,7 +51,7 @@ configs:
 
 # UDS Governance Receipts — Decision Audit Log
 
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.20434276.svg)](https://doi.org/10.5281/zenodo.20434276)
+[![Ouroboros thesis DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.20434276.svg)](https://doi.org/10.5281/zenodo.20434276)
 [![Lean Kernel Green](https://img.shields.io/badge/Lean_4.13--kernel--green@c7c0ba17-22c55e?style=flat-square)](https://github.com/szl-holdings/lutar-lean/commit/c7c0ba17)
 [![SLSA L1](https://img.shields.io/badge/SLSA-L1_honest-blue?style=flat-square)](https://slsa.dev)
 [![RAE-1](https://img.shields.io/badge/RAE--1-v1.0-D97757?style=flat-square)](https://github.com/szl-holdings/a11oy/pull/122)
@@ -100,12 +99,12 @@ Counts of Lean declarations, sorries, Spaces, datasets and models that earlier v
 
 ---
 
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24239896.svg)](https://doi.org/10.5281/zenodo.24239896)
+[![Ouroboros thesis DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.19944926.svg)](https://doi.org/10.5281/zenodo.19944926)
 
 ## Citation
 
 **Cite this.** Part of the SZL Holdings *Ouroboros Thesis* (Governed Post-Determinism).  
-Concept DOI (always-latest): [10.5281/zenodo.24239896](https://doi.org/10.5281/zenodo.24239896).  
+Concept DOI (always-latest): [10.5281/zenodo.19944926](https://doi.org/10.5281/zenodo.19944926).  
 Author: Stephen P. Lutar Jr. · [ORCID 0009-0001-0110-4173](https://orcid.org/0009-0001-0110-4173) · Dataset license: Apache-2.0; the cited program publication is CC-BY-4.0.  
 Full DOI-pinned lineage (v1→v26) + the 8 papers: [szl-papers PAPERS_INDEX](https://github.com/szl-holdings/szl-papers/blob/main/PAPERS_INDEX.md).  
 No artifact-specific DOI is minted for this dataset; the concept DOI above covers the program.
@@ -118,8 +117,8 @@ Honesty (Doctrine v11): Λ unconditional uniqueness is **Conjecture 1** (machine
   title     = {SZL Holdings --- The Ouroboros Thesis (Governed Post-Determinism)},
   year      = {2026},
   publisher = {Zenodo},
-  doi       = {10.5281/zenodo.24239896},
-  url       = {https://doi.org/10.5281/zenodo.24239896},
+  doi       = {10.5281/zenodo.19944926},
+  url       = {https://doi.org/10.5281/zenodo.19944926},
   note      = {Concept DOI --- always resolves to the latest version. ORCID 0009-0001-0110-4173. CC-BY-4.0.}
 }
 ```
