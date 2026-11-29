@@ -37,6 +37,15 @@ task_categories:
 </div>
 
 # SZL UDS Bundles v1
+<!-- HOLO3D:v1 -->
+## SZL Holo-Stats 3D
+
+![SZL Holo-Stats 3D](assets/holo_stats_3d.svg)
+
+*Live hub metrics, isometric holo render, geometrically non-overlapping, 2026-11-26T23:12Z. Receipts: SZLHOLDINGS/wave-logs mesh/2026-11-26/ouroboros/holo3d-cards/*
+
+<p align="center"><img src="https://huggingface.co/datasets/SZLHOLDINGS/uds-bundles-v1/resolve/main/holo/banner.svg" alt="SZL Holo Banner"></p>
+
 
 [UDS Core](https://uds.defenseunicorns.com/) / [Zarf](https://zarf.dev/) packaging artifacts (airgap-targeted; airgap deploy not yet demonstrated) for the SZL Holdings organ substrate (a11oy, amaru, sentra, killinchu, rosie).
 
@@ -135,3 +144,14 @@ Doctrine v11 LOCKED (749/14/163). Λ Conjecture 1. Honest-by-default.
 ## Viewer and artifact boundary
 
 This repository is a deployment-artifact archive, not a homogeneous table. Zarf bundles, Helm/Kubernetes manifests, signatures, scripts, and operator documentation must be consumed by path at a pinned revision. No `size_categories` value is declared because file count is not an example count, and a Hub table-viewer failure does not establish bundle validity.
+
+
+## Receipts
+
+Estate dataset showcase stamp 2026-11-25 (measured; no fabrication).
+- Dataset revision at stamp: 141489ca93dd
+- Receipt artifacts in this dataset:
+  - [assets/szl-card/mesh-receipts.svg](https://huggingface.co/datasets/SZLHOLDINGS/uds-bundles-v1/blob/141489ca93dd1ded5253ee16a6207dfc25b5cfe6/assets/szl-card/mesh-receipts.svg)
+- Estate receipts ledger: [wave-logs](https://huggingface.co/datasets/SZLHOLDINGS/wave-logs)
+- Source: [szl-holdings](https://github.com/szl-holdings)
+<!-- SZL-DATASET-RECEIPTS-SHOWCASE-20261125 -->
