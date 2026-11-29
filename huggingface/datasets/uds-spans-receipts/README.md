@@ -20,7 +20,8 @@ tags:
 - observability
 - sample
 - synthetic
-- doi:10.5281/zenodo.24239896
+- receipts
+- attestation
 pretty_name: UDS Spans Receipts — Synthetic OTel Governance Audit Log (SYNTHETIC SAMPLE)
 size_categories:
 - n<1K
@@ -62,8 +63,17 @@ configs:
 </div>
 
 # UDS Spans Receipts — Synthetic OTel Governance Audit Log (SYNTHETIC SAMPLE)
+<!-- HOLO3D:v1 -->
+## SZL Holo-Stats 3D
 
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.20434276.svg)](https://doi.org/10.5281/zenodo.20434276)
+![SZL Holo-Stats 3D](assets/holo_stats_3d.svg)
+
+*Live hub metrics, isometric holo render, geometrically non-overlapping, 2026-11-26T23:10Z. Receipts: SZLHOLDINGS/wave-logs mesh/2026-11-26/ouroboros/holo3d-cards/*
+
+<p align="center"><img src="https://huggingface.co/datasets/SZLHOLDINGS/uds-spans-receipts/resolve/main/holo/banner.svg" alt="SZL Holo Banner"></p>
+
+
+[![Ouroboros thesis DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.20434276.svg)](https://doi.org/10.5281/zenodo.20434276)
 [![Lean Kernel Green](https://img.shields.io/badge/Lean_4.13--kernel--green@c7c0ba17-22c55e?style=flat-square)](https://github.com/szl-holdings/lutar-lean/commit/c7c0ba17)
 [![SLSA L1](https://img.shields.io/badge/SLSA-L1_honest-blue?style=flat-square)](https://slsa.dev)
 [![RAE-1](https://img.shields.io/badge/RAE--1-v1.0-D97757?style=flat-square)](https://github.com/szl-holdings/a11oy/pull/122)
@@ -125,12 +135,12 @@ Counts of Lean declarations, sorries, Spaces, datasets and models that earlier v
 
 ---
 
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24239896.svg)](https://doi.org/10.5281/zenodo.24239896)
+[![Ouroboros thesis DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.19944926.svg)](https://doi.org/10.5281/zenodo.19944926)
 
 ## Citation
 
 **Cite this.** Part of the SZL Holdings *Ouroboros Thesis* (Governed Post-Determinism).  
-Concept DOI (always-latest): [10.5281/zenodo.24239896](https://doi.org/10.5281/zenodo.24239896).  
+Concept DOI (always-latest): [10.5281/zenodo.19944926](https://doi.org/10.5281/zenodo.19944926).  
 Author: Stephen P. Lutar Jr. · [ORCID 0009-0001-0110-4173](https://orcid.org/0009-0001-0110-4173) · Dataset license: Apache-2.0; the cited program publication is CC-BY-4.0.  
 Full DOI-pinned lineage (v1→v26) + the 8 papers: [szl-papers PAPERS_INDEX](https://github.com/szl-holdings/szl-papers/blob/main/PAPERS_INDEX.md).  
 No artifact-specific DOI is minted for this dataset; the concept DOI above covers the program.
@@ -143,8 +153,8 @@ Honesty (Doctrine v11): Λ unconditional uniqueness is **Conjecture 1** (machine
   title     = {SZL Holdings --- The Ouroboros Thesis (Governed Post-Determinism)},
   year      = {2026},
   publisher = {Zenodo},
-  doi       = {10.5281/zenodo.24239896},
-  url       = {https://doi.org/10.5281/zenodo.24239896},
+  doi       = {10.5281/zenodo.19944926},
+  url       = {https://doi.org/10.5281/zenodo.19944926},
   note      = {Concept DOI --- always resolves to the latest version. ORCID 0009-0001-0110-4173. CC-BY-4.0.}
 }
 ```
@@ -166,3 +176,17 @@ Honesty (Doctrine v11): Λ unconditional uniqueness is **Conjecture 1** (machine
 ## Dataset-server loading boundary
 
 The `spans`, `receipts`, and `attestations` configs expose the three JSONL record families independently. Schemas, provenance, notebooks, tests, and deployment manifests remain supporting artifacts and are excluded from row-schema inference. Successful parsing does not verify DSSE signatures, key ownership, signer identity, or trace truth.
+
+
+## Receipts
+
+Estate dataset showcase stamp 2026-11-25 (measured; no fabrication).
+- Dataset revision at stamp: b1858c9d7979
+- Receipt artifacts in this dataset:
+  - [assets/szl-card/mesh-receipts.svg](https://huggingface.co/datasets/SZLHOLDINGS/uds-spans-receipts/blob/b1858c9d7979a45d1167c42a755af2c5d5552eac/assets/szl-card/mesh-receipts.svg)
+  - [data/receipts_sample.jsonl](https://huggingface.co/datasets/SZLHOLDINGS/uds-spans-receipts/blob/b1858c9d7979a45d1167c42a755af2c5d5552eac/data/receipts_sample.jsonl)
+  - [receipts/wire_d_live_20260721.dsse.json](https://huggingface.co/datasets/SZLHOLDINGS/uds-spans-receipts/blob/b1858c9d7979a45d1167c42a755af2c5d5552eac/receipts/wire_d_live_20260721.dsse.json)
+  - [schemas/receipt_schema.json](https://huggingface.co/datasets/SZLHOLDINGS/uds-spans-receipts/blob/b1858c9d7979a45d1167c42a755af2c5d5552eac/schemas/receipt_schema.json)
+- Estate receipts ledger: [wave-logs](https://huggingface.co/datasets/SZLHOLDINGS/wave-logs)
+- Source: [szl-holdings](https://github.com/szl-holdings)
+<!-- SZL-DATASET-RECEIPTS-SHOWCASE-20261125 -->

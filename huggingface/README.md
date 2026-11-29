@@ -40,9 +40,10 @@ before Hub alignment can be claimed.
   `tests/test_hf_dataset_cards.py` checks the card text; the JSONL payload lives only on the Hub.
 - `uds-governance-receipts`: the Hub copy is **behind** at revision `b0f2631e8f3ade758acfcd70797096bdc0c5e922`.
   The source card was imported from that Hub revision and then edited (commit e3d1b80, PR #97):
-  the dataset-concept Zenodo DOI `10.5281/zenodo.24239896` was wired into the card front matter,
-  DOI badge, citation block and DOI table. `tests/test_hf_dataset_cards.py` checks the card
-  text; the JSONL payload lives only on the Hub.
+  the then-assigned DOI `10.5281/zenodo.24239896` appeared in the front matter, badge, citation block
+  and DOI table. That DOI identifies the vsp-otel software. The corrected source card cites the
+  Ouroboros thesis under `10.5281/zenodo.19944926` and keeps the dataset identity separate.
+  `tests/test_hf_dataset_cards.py` checks the card text. The JSONL payload lives only on the Hub.
 
 ## Lineage (from Hub commit history, read 2026-09-29)
 
