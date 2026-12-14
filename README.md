@@ -28,6 +28,10 @@
 
 ---
 
+## Scope and data boundary
+
+The excerpt states no clinical or data-boundary policy. It does not state that the repository is not for clinical use; patient-data, PHI, and synthetic-only boundaries are UNKNOWN.
+
 ## What this is
 
 `uds-bundles` packages the SZL governed agentic mesh as Unified Defense Stack (UDS)-compatible Zarf bundles. The two products — **a11oy** (governed command platform) and **killinchu** (drones & vessels) — are composed from internal capability services (policy, immune-gate, memory, operator console), each shipped as its own Zarf package:
@@ -65,6 +69,13 @@ Three K8s-native CRDs in `crds/`: **LambdaGate** · **KhipuReceipt** · **Doctri
 ## How to use
 
 ### Prerequisites
+
+## What this is NOT
+
+- Bundle-level SLSA L2 is not earned, and SLSA L3 is a roadmap item.
+- The `szl-policy`, `szl-provenance`, and `szl-operator` bundles have roadmap roles that surface in a11oy.
+- This repository holds Zarf bundle manifests; the former UDS Operator entry point and reference deployment were separate repositories and are archived.
+- SZL Holdings is not affiliated with Defense Unicorns or True Anomaly.
 
 ```bash
 # Install Zarf v0.77.0+
