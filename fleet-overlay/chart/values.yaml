@@ -1,0 +1,82 @@
+# Default values for szl-fleet-overlay Helm chart.
+# Doctrine v11 LOCKED 749/14/163 at kernel commit c7c0ba17
+
+global:
+  domain: uds.dev
+  doctrinePinVersion: "v11"
+  doctrinePinRef: "749/14/163"
+  kernelCommit: "c7c0ba17"
+  slsaLevel: "L1"
+  ssoGroup: "/szl-operators"
+  gatewayName: tenant
+
+apps:
+  a11oy:
+    enabled: true
+    namespace: szl-a11oy
+    servicePort: 8080
+    metricsPort: 9090
+    clientId: uds-szl-a11oy
+    displayName: "SZL A11oy"
+    peatEnabled: true
+
+  sentra:
+    enabled: true
+    namespace: szl-sentra
+    servicePort: 8080
+    metricsPort: 9090
+    clientId: uds-szl-sentra
+    displayName: "SZL Sentra"
+    peatEnabled: true
+
+  amaru:
+    enabled: true
+    namespace: szl-amaru
+    servicePort: 8080
+    metricsPort: 9090
+    clientId: uds-szl-amaru
+    displayName: "SZL Amaru"
+    peatEnabled: true
+
+  rosie:
+    enabled: true
+    namespace: szl-rosie
+    servicePort: 8080
+    metricsPort: 9090
+    clientId: uds-szl-rosie
+    displayName: "SZL Rosie"
+    peatEnabled: true
+
+  killinchu:
+    enabled: true
+    namespace: szl-killinchu
+    servicePort: 8080
+    metricsPort: 9090
+    clientId: uds-szl-killinchu
+    displayName: "SZL Killinchu"
+    peatEnabled: true
+
+  defensiveControlPlane:
+    enabled: true
+    namespace: szl-defensive-control-plane
+    servicePort: 8080
+    displayName: "SZL Defensive Control Plane"
+    image:
+      repository: ghcr.io/szl-holdings/szl-defensive-control-plane
+      digest: sha256:01f1fa2d3a4eb3cffb873f7393b64050df77f4383fa9d219163fa0be0bd6dce6
+      pullPolicy: IfNotPresent
+      version: "0.4.0"
+      sourceRevision: cbb7bddf0b584987830617e68725e36e9ed27434
+    signingSecretName: szl-defensive-control-plane-signing-keys
+    # Optional for direct Helm installs; Zarf rewrites the vendored image to its seed registry.
+    imagePullSecretName: ""
+    persistence:
+      size: 1Gi
+      storageClassName: ""
+    resources:
+      requests:
+        cpu: 100m
+        memory: 128Mi
+      limits:
+        cpu: 500m
+        memory: 512Mi
