@@ -24,7 +24,7 @@
 
 **Airgap-deployable Zarf bundles for the SZL governed agentic mesh — built on Unified Defense Stack (UDS) Core v1.5.0.**
 
-**Deployment story:** this repo holds the **Zarf bundle manifests**. The former UDS Operator entry point was [szl-fleet-overlay](https://github.com/szl-holdings/szl-fleet-overlay) (archived 2026-08-31); CRDT coordination is [szl-mesh](https://github.com/szl-holdings/szl-mesh); the observability spine is [uds-mesh](https://github.com/szl-holdings/uds-mesh); the former reference deployment was [szl-uds-deployment](https://github.com/szl-holdings/szl-uds-deployment) (archived 2026-10-28).
+**Deployment story:** this repo holds the **Zarf bundle manifests** and is the maintained home of the UDS Operator entry point in [`fleet-overlay/`](fleet-overlay/) (consolidated 2026-12-16 from the archived `szl-fleet-overlay` repository; its chart is linted by the `fleet-overlay chart lint` workflow). CRDT coordination is [szl-mesh](https://github.com/szl-holdings/szl-mesh); the observability spine is maintained in [szl-mesh/otel-mesh](https://github.com/szl-holdings/szl-mesh/tree/main/otel-mesh); the former reference deployment was [szl-uds-deployment](https://github.com/szl-holdings/szl-uds-deployment) (archived 2026-10-28).
 
 ---
 
@@ -74,7 +74,7 @@ Three K8s-native CRDs in `crds/`: **LambdaGate** · **KhipuReceipt** · **Doctri
 
 - Bundle-level SLSA L2 is not earned, and SLSA L3 is a roadmap item.
 - The `szl-policy`, `szl-provenance`, and `szl-operator` bundles have roadmap roles that surface in a11oy.
-- This repository holds Zarf bundle manifests; the former UDS Operator entry point and reference deployment were separate repositories and are archived.
+- This repository holds Zarf bundle manifests and, under `fleet-overlay/`, the UDS Operator entry point. The former reference deployment (`szl-uds-deployment`) was a separate repository and is archived.
 - SZL Holdings is not affiliated with Defense Unicorns or True Anomaly.
 
 ```bash

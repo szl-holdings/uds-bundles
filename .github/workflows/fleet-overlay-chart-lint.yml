@@ -1,0 +1,55 @@
+name: fleet-overlay chart lint
+
+# Lints and renders the fleet-overlay Helm chart (consolidated from
+# szl-fleet-overlay on 2026-12-16) for each shipped values file. Read-only:
+# no package upload, no signing, no deploy. charts/szl stays covered by
+# helm-lint.yml, which is unchanged.
+
+on:
+  push:
+    branches: [main]
+    paths: ["fleet-overlay/chart/**", ".github/workflows/fleet-overlay-chart-lint.yml"]
+  pull_request:
+    branches: [main]
+    paths: ["fleet-overlay/chart/**", ".github/workflows/fleet-overlay-chart-lint.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    name: helm lint + template render (fleet-overlay/chart)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Helm
+        uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
+        with:
+          version: v3.21.0
+
+      - name: helm lint (default values)
+        run: helm lint ./fleet-overlay/chart
+
+      - name: helm lint + template render per values file
+        run: |
+          set -euo pipefail
+          for v in dev staging prod; do
+            helm lint ./fleet-overlay/chart -f "fleet-overlay/chart/values/${v}.yaml"
+            helm template fleet-overlay ./fleet-overlay/chart -f "fleet-overlay/chart/values/${v}.yaml" --namespace szl-system > "/tmp/rendered-${v}.yaml"
+            test "$(grep -c '^kind:' "/tmp/rendered-${v}.yaml")" -ge 1
+          done

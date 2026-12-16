@@ -82,9 +82,11 @@ The first `make demo-up` pulls ~8-10 GB of container images. Subsequent runs reu
 
 ### Step 1 — Clone the repository
 
+The fleet overlay is maintained in `fleet-overlay/` of `uds-bundles` (the old `szl-fleet-overlay` repository is archived). Every later step runs from that directory.
+
 ```bash
-git clone https://github.com/szl-holdings/szl-fleet-overlay.git
-cd szl-fleet-overlay
+git clone https://github.com/szl-holdings/uds-bundles.git
+cd uds-bundles/fleet-overlay
 ```
 
 ### Step 2 — Run the preflight check
