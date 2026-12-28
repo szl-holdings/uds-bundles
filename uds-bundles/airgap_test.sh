@@ -40,6 +40,7 @@ kubectl create namespace szl-receipts --dry-run=client -o yaml | kubectl apply -
 
 echo "== deploy bundles IN ORDER (mesh chain) =="
 RESULT=""
+FAILED=0
 for f in "${FLAGSHIPS[@]}"; do
   echo "---- deploy $f ----"
   helm upgrade --install "$f" "$PER/$f/chart" -n "$f" --create-namespace \
@@ -47,17 +48,61 @@ for f in "${FLAGSHIPS[@]}"; do
   kubectl rollout status deploy -n "$f" --timeout=120s
   # health probe via kubectl run ephemeral curl (in-cluster)
   POD=$(kubectl get pod -n "$f" -l app.kubernetes.io/name=$f -o jsonpath='{.items[0].metadata.name}')
-  if kubectl exec -n "$f" "$POD" -- python -c "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8080${HEALTH[$f]}').status==200 else 1)"; then
+  if kubectl exec -n "$f" "$POD" -- python -c "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8080${HEALTH[$f]}', timeout=3).status==200 else 1)"; then
     echo "$f: GREEN"; RESULT="$RESULT\n$f: GREEN"
   else
-    echo "$f: RED"; RESULT="$RESULT\n$f: RED"
+    echo "$f: RED"; RESULT="$RESULT\n$f: RED"; FAILED=1
   fi
 done
 
 echo "== mesh smoke (a11oy -> all) =="
 APOD=$(kubectl get pod -n a11oy -l app.kubernetes.io/name=a11oy -o jsonpath='{.items[0].metadata.name}')
-kubectl exec -n a11oy "$APOD" -- python -c "import urllib.request; print(urllib.request.urlopen('http://127.0.0.1:8080/api/a11oy/v1/mesh').read().decode())" || true
+# /mesh deliberately retains HTTP 200 for diagnostics. A successful smoke must
+# contain every expected peer with a literal true and HTTP 200, not just JSON.
+MESH_CHECK=$(cat <<'PY'
+import json
+import sys
+import urllib.request
+
+try:
+    with urllib.request.urlopen(
+        "http://127.0.0.1:8080/api/a11oy/v1/mesh", timeout=12
+    ) as response:
+        if response.status != 200:
+            raise ValueError(f"mesh probe returned HTTP {response.status}")
+        raw = response.read(65537)
+    if len(raw) > 65536:
+        raise ValueError("mesh response exceeds 64 KiB")
+    payload = json.loads(raw)
+    print(json.dumps(payload, sort_keys=True))
+    expected = {"amaru", "sentra", "killinchu", "rosie"}
+    if not isinstance(payload, dict) or payload.get("all_green") is not True:
+        raise ValueError("mesh all_green must be true")
+    peers = payload.get("mesh")
+    if not isinstance(peers, dict) or set(peers) != expected:
+        raise ValueError("mesh must report exactly all four expected peers")
+    for name, peer in peers.items():
+        if (
+            not isinstance(peer, dict)
+            or peer.get("reachable") is not True
+            or type(peer.get("status")) is not int
+            or peer["status"] != 200
+            or "error" in peer
+        ):
+            raise ValueError(f"mesh peer {name} is not healthy")
+except Exception as exc:
+    print(f"mesh smoke FAILED: {exc}", file=sys.stderr)
+    sys.exit(1)
+PY
+)
+if kubectl exec -n a11oy "$APOD" -- python -c "$MESH_CHECK"; then
+  echo "a11oy mesh: GREEN"
+else
+  echo "a11oy mesh: RED"
+  FAILED=1
+fi
 
 echo "== RESULTS =="
 echo -e "$RESULT"
 echo "== teardown: kind delete cluster --name $CLUSTER =="
+exit "$FAILED"
