@@ -1,0 +1,355 @@
+{
+  "schema": "szl.ci-peat-discovery-provenance/v1",
+  "trigger": {
+    "repository": "szl-holdings/uds-bundles",
+    "pr": 139,
+    "head": "2d556f640377418561c40eb8f8cea350ce5db705",
+    "tree": "2dd63d404613a85cfb271d57803312d4fe17f6b2",
+    "run": 52701392834,
+    "job": 163101540754,
+    "fixed_error": "CI Package/Peat qualification failed: Malformed CRD discovery result",
+    "observed": "Namespace prerequisite and all six current-generation Packages passed; optional Peat classification failed after 1 second; owned cleanup passed. Raw inventory and hosted kubectl client version were not emitted."
+  },
+  "sources": [
+    {
+      "repository": "kubernetes/kubernetes",
+      "ref": "v1.35.4",
+      "path": "staging/src/k8s.io/kubectl/pkg/cmd/get/get.go",
+      "git_blob": "00b991e6edf10c24dfc0b4ead954826e8309445e",
+      "sha256": "931ac1542b6d7d3cc36b1f8407336346c2cd351db9b375ca1bb17195eea16c6e",
+      "bytes": 26242,
+      "url": "https://github.com/kubernetes/kubernetes/blob/v1.35.4/staging/src/k8s.io/kubectl/pkg/cmd/get/get.go"
+    },
+    {
+      "repository": "kubernetes/kubernetes",
+      "ref": "v1.35.4",
+      "path": "staging/src/k8s.io/cli-runtime/pkg/resource/visitor.go",
+      "git_blob": "76cfbbda823237bc558c970fe1f089c78e9854ae",
+      "sha256": "a4b307622fbf9801d348d5a09f601ff30c13e65375e41a45861457b3277cb122",
+      "bytes": 21839,
+      "url": "https://github.com/kubernetes/kubernetes/blob/v1.35.4/staging/src/k8s.io/cli-runtime/pkg/resource/visitor.go"
+    },
+    {
+      "repository": "kubernetes/kubernetes",
+      "ref": "v1.35.4",
+      "path": "staging/src/k8s.io/cli-runtime/pkg/resource/helper.go",
+      "git_blob": "aa400ae0e654e1ddb423b4c3e4737516b1223f26",
+      "sha256": "6c3225f922ae1dedb452e3fc8ba2b21d79509c238684140eae9308b53bc15a7d",
+      "bytes": 10741,
+      "url": "https://github.com/kubernetes/kubernetes/blob/v1.35.4/staging/src/k8s.io/cli-runtime/pkg/resource/helper.go"
+    },
+    {
+      "repository": "kubernetes/kubernetes",
+      "ref": "v1.35.4",
+      "path": "staging/src/k8s.io/cli-runtime/pkg/resource/selector.go",
+      "git_blob": "2a283d4e060dd788a5d16fc7e058bbb6b8626af6",
+      "sha256": "44002b370902b5a0411b74330ce031bfeb67ad340fd7d088b83227a55c552812",
+      "bytes": 2846,
+      "url": "https://github.com/kubernetes/kubernetes/blob/v1.35.4/staging/src/k8s.io/cli-runtime/pkg/resource/selector.go"
+    },
+    {
+      "repository": "kubernetes/kubernetes",
+      "ref": "v1.35.4",
+      "path": "staging/src/k8s.io/cli-runtime/pkg/resource/builder.go",
+      "git_blob": "37e830852c9a29eaca8c545143ee95c108ac2ef7",
+      "sha256": "e7372edafe267abf18babf817c331a11d6ac7c4c456fff183d48661c51f80b54",
+      "bytes": 38258,
+      "url": "https://github.com/kubernetes/kubernetes/blob/v1.35.4/staging/src/k8s.io/cli-runtime/pkg/resource/builder.go"
+    },
+    {
+      "repository": "kubernetes/kubernetes",
+      "ref": "v1.35.4",
+      "path": "staging/src/k8s.io/apimachinery/pkg/apis/meta/v1/unstructured/helpers.go",
+      "git_blob": "59f43b7bff2e28a53d603d02beecdaa9b9e45933",
+      "sha256": "fd5f7197132d5eed49186752eceaceebd928d93f5d6499d179739aba05af565d",
+      "bytes": 18768,
+      "url": "https://github.com/kubernetes/kubernetes/blob/v1.35.4/staging/src/k8s.io/apimachinery/pkg/apis/meta/v1/unstructured/helpers.go"
+    },
+    {
+      "repository": "kubernetes/kubernetes",
+      "ref": "v1.35.4",
+      "path": "staging/src/k8s.io/apiextensions-apiserver/pkg/registry/customresourcedefinition/strategy.go",
+      "git_blob": "8713b8ec5b688478e29bdd1f83bd41123459cfa4",
+      "sha256": "1aa7b0abe670de9ce3e3b14930ae9a2d9d090f816f52e09fea753d581cb6763b",
+      "bytes": 14811,
+      "url": "https://github.com/kubernetes/kubernetes/blob/v1.35.4/staging/src/k8s.io/apiextensions-apiserver/pkg/registry/customresourcedefinition/strategy.go"
+    }
+  ],
+  "source_contract": [
+    "Non-human-readable kubectl get uses the unstructured builder, chunked requests, flattening and ContinueOnError, then printGeneric emits apiVersion:v1/kind:List even for a typed API collection.",
+    "Selector.Visit invokes FollowContinue for each page; visitor and printGeneric aggregate and return collection errors. Valid partial stdout can coexist with a nonzero command exit.",
+    "Unstructured decode supplies omitted per-item TypeMeta from the typed list, while generic-list serialization builds an initialized array and emits items:[] for empty results.",
+    "The helper requires a successful, within-deadline kubectl result before interpreting the exact generic collection; every returned item must be a CRD identity and duplicate identities are rejected.",
+    "The pinned CRD strategy PrepareForCreate sets metadata.generation to 1, and spec updates increment the prior generation; positive generation is a CRD-specific contract, not an assumption shared with unrelated resource kinds."
+  ],
+  "baseline_control": {
+    "published_head": "2d556f640377418561c40eb8f8cea350ce5db705",
+    "published_tree": "2dd63d404613a85cfb271d57803312d4fe17f6b2",
+    "helper_sha256": "9c1698f1d4841b8285348bbe77c334902e269ba356e334a0339cd10cc91cbf45",
+    "controls": [
+      {
+        "kind": "List",
+        "result": "Malformed CRD discovery result",
+        "read_calls": 1,
+        "output": ""
+      },
+      {
+        "kind": "CustomResourceDefinitionList",
+        "result": "accepted",
+        "read_calls": 1,
+        "output": "Peat: UNQUALIFIED \u2014 optional PeatNode CRD is absent; no mesh resources were created"
+      }
+    ],
+    "scope": "Actual Python classifier against synthetic source-derived envelopes; no kubectl/server runtime or cluster action."
+  },
+  "desktop_synthetic_interface": {
+    "scope": "Synthetic loopback API only; not a hosted-client or real cluster witness",
+    "client_version": {
+      "major": "1",
+      "minor": "36",
+      "gitVersion": "v1.36.1",
+      "gitCommit": "756939600b9a7180fc2df6550a4585b638875e67",
+      "gitTreeState": "clean",
+      "buildDate": "2026-05-12T09:54:35Z",
+      "goVersion": "go1.26.2",
+      "compiler": "gc",
+      "platform": "windows/amd64"
+    },
+    "cases": [
+      {
+        "case": "one-page",
+        "exit_code": 0,
+        "requests": 5,
+        "continued_requests": 0,
+        "kind": "List",
+        "api_version": "v1",
+        "item_count": 1,
+        "item_types_valid": true,
+        "output_sha256": "38bbee5d4405c4df83827787d230b3df3ffe7f1b99d8993d50b8f7afd9f43f11",
+        "synthetic_output": {
+          "apiVersion": "v1",
+          "items": [
+            {
+              "apiVersion": "apiextensions.k8s.io/v1",
+              "kind": "CustomResourceDefinition",
+              "metadata": {
+                "generation": 1,
+                "name": "first.example.test",
+                "resourceVersion": "1",
+                "uid": "first-synthetic-uid"
+              },
+              "spec": {
+                "group": "example.test",
+                "names": {
+                  "kind": "Synthetic",
+                  "plural": "first"
+                },
+                "scope": "Namespaced",
+                "versions": [
+                  {
+                    "name": "v1",
+                    "served": true,
+                    "storage": true
+                  }
+                ]
+              }
+            }
+          ],
+          "kind": "List",
+          "metadata": {
+            "resourceVersion": ""
+          }
+        }
+      },
+      {
+        "case": "empty",
+        "exit_code": 0,
+        "requests": 5,
+        "continued_requests": 0,
+        "kind": "List",
+        "api_version": "v1",
+        "item_count": 0,
+        "item_types_valid": true,
+        "output_sha256": "7a779468a2dde976a9b896541df1e4ef805e813093bd5edb40ef1a6eea588edf",
+        "synthetic_output": {
+          "apiVersion": "v1",
+          "items": [],
+          "kind": "List",
+          "metadata": {
+            "resourceVersion": ""
+          }
+        }
+      },
+      {
+        "case": "missing-item-typemeta",
+        "exit_code": 0,
+        "requests": 5,
+        "continued_requests": 0,
+        "kind": "List",
+        "api_version": "v1",
+        "item_count": 1,
+        "item_types_valid": true,
+        "output_sha256": "38bbee5d4405c4df83827787d230b3df3ffe7f1b99d8993d50b8f7afd9f43f11",
+        "synthetic_output": {
+          "apiVersion": "v1",
+          "items": [
+            {
+              "apiVersion": "apiextensions.k8s.io/v1",
+              "kind": "CustomResourceDefinition",
+              "metadata": {
+                "generation": 1,
+                "name": "first.example.test",
+                "resourceVersion": "1",
+                "uid": "first-synthetic-uid"
+              },
+              "spec": {
+                "group": "example.test",
+                "names": {
+                  "kind": "Synthetic",
+                  "plural": "first"
+                },
+                "scope": "Namespaced",
+                "versions": [
+                  {
+                    "name": "v1",
+                    "served": true,
+                    "storage": true
+                  }
+                ]
+              }
+            }
+          ],
+          "kind": "List",
+          "metadata": {
+            "resourceVersion": ""
+          }
+        }
+      },
+      {
+        "case": "two-pages",
+        "exit_code": 0,
+        "requests": 6,
+        "continued_requests": 1,
+        "kind": "List",
+        "api_version": "v1",
+        "item_count": 2,
+        "item_types_valid": true,
+        "output_sha256": "b2c3b6e51664f5304239b8246d9005145ea8432ccc509c3a6e3b4271c5c5e264",
+        "synthetic_output": {
+          "apiVersion": "v1",
+          "items": [
+            {
+              "apiVersion": "apiextensions.k8s.io/v1",
+              "kind": "CustomResourceDefinition",
+              "metadata": {
+                "generation": 1,
+                "name": "first.example.test",
+                "resourceVersion": "1",
+                "uid": "first-synthetic-uid"
+              },
+              "spec": {
+                "group": "example.test",
+                "names": {
+                  "kind": "Synthetic",
+                  "plural": "first"
+                },
+                "scope": "Namespaced",
+                "versions": [
+                  {
+                    "name": "v1",
+                    "served": true,
+                    "storage": true
+                  }
+                ]
+              }
+            },
+            {
+              "apiVersion": "apiextensions.k8s.io/v1",
+              "kind": "CustomResourceDefinition",
+              "metadata": {
+                "generation": 1,
+                "name": "second.example.test",
+                "resourceVersion": "1",
+                "uid": "second-synthetic-uid"
+              },
+              "spec": {
+                "group": "example.test",
+                "names": {
+                  "kind": "Synthetic",
+                  "plural": "second"
+                },
+                "scope": "Namespaced",
+                "versions": [
+                  {
+                    "name": "v1",
+                    "served": true,
+                    "storage": true
+                  }
+                ]
+              }
+            }
+          ],
+          "kind": "List",
+          "metadata": {
+            "resourceVersion": ""
+          }
+        }
+      },
+      {
+        "case": "second-page-denied",
+        "exit_code": 1,
+        "requests": 6,
+        "continued_requests": 1,
+        "partial_stdout_bytes": 901
+      }
+    ],
+    "mutations": 0,
+    "temporary_directory_removed": true,
+    "server_thread_joined": true,
+    "runtime_seconds": 3.79,
+    "schema": "szl.peat-desktop-kubectl-interface/v2",
+    "no_repository_source_or_live_data_sent": true,
+    "credential_scope": "Isolated empty-users kubeconfig; no inherited context, no external API requests",
+    "caveat": "Installed Windows kubectl v1.36.1 is not the unidentified hosted runner kubectl. Synthetic output only; no actual cluster CRDs."
+  },
+  "desktop_harness_sha256": "1b9cfdf52dcb8eb6a7cdf8f1413e9919f46bbfa055adf71652c6027ba3a38e83",
+  "root_actual_output_replay": {
+    "record_sha256": "757da823c6c6d0451db84340913ea4085c618fafe1f2e5181b6f9bf47769a364",
+    "scope": "Root replayed all four successful actual synthetic-client JSON documents through published and candidate helpers: published rejects the envelope; candidate returns optional UNQUALIFIED with one read and no writes. This is not a hosted-client identity claim."
+  },
+  "fixtures": [
+    {
+      "path": "tests/fixtures/kubectl-crd-list-synthetic-client-v1.36.1.json",
+      "sha256": "05afe18019f8eae663abfb41dce33b546a1dab4c8b308f17cc02545bf74a53eb"
+    },
+    {
+      "path": "tests/fixtures/kubectl-crd-list-v1.35.4.json",
+      "sha256": "153222a02593ac144d2017e63d7afac10ad75ff6dad25022a62795cb473c9825"
+    }
+  ],
+  "preserved_functions": [
+    "remaining",
+    "command",
+    "guard",
+    "kubectl",
+    "object_args",
+    "manifests",
+    "crd_contract",
+    "bind",
+    "stable",
+    "package_ready",
+    "unchanged_crd",
+    "create_absent",
+    "collect_retry_diagnostics",
+    "wait_packages",
+    "packages",
+    "main"
+  ],
+  "required_full_deployment_gate": "local_tasks.py deploy remains byte-identical and directly requires the established compatible Peat CRD before the full Fleet package deployment. Optional classification does not bypass it.",
+  "limits": [
+    "No live cluster/API/Secret/provider-body request or workflow retry was performed for this repair.",
+    "Pinned v1.35.4 source and actual installed Desktop v1.36.1 loopback tests agree; the hosted client version and raw inventory are unobserved.",
+    "Optional absence or admitted structural CRs remain UNQUALIFIED for mesh readiness. No operator installation, invented Ready status, timeout increase, gate relaxation or production claim.",
+    "The failing hosted run did not establish that the Peat CRD is absent; the repaired classifier still needs hosted qualification of the actual inventory."
+  ]
+}

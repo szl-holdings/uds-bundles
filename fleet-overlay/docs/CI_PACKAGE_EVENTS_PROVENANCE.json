@@ -1,0 +1,232 @@
+{
+  "scope": "Source-backed diagnostic classification only; no readiness or production acceptance",
+  "public_source_commit": "ab4d223e98de265643110d5703d326f41275fccf",
+  "sources": [
+    {
+      "path": "src/pepr/operator/reconcilers/package-reconciler.ts",
+      "blob": "2184f874befc21eb10728eefb0ee2960cef4098a",
+      "sha256": "d9738d4ec0062ddbb96cf64152d64f5636b4dda47fb0c6b290ba8d0a7995ca18",
+      "bytes": 12626
+    },
+    {
+      "path": "src/pepr/operator/reconcilers/index.ts",
+      "blob": "ef72346a3faeaffa080f24a3d70fad81be17ebc9",
+      "sha256": "1c84f225a8174dc67d1366b2d56fae5ed5ae4171aa4f707ec6fc20e40bb270db",
+      "bytes": 6567
+    },
+    {
+      "path": "src/pepr/operator/controllers/keycloak/client-sync.ts",
+      "blob": "e17de6776dd1abd8ad21a0d0518a6f9473b545c5",
+      "sha256": "4091621a7b67c2d613fd841d904e3a68e8ac97b83ba61f8effec29b4f148fdac",
+      "bytes": 10140
+    },
+    {
+      "path": "src/pepr/operator/controllers/istio/waypoint-utils.ts",
+      "blob": "d752c8180fda7d8d264f99fb5cb6c8b73a70c73b",
+      "sha256": "d593829dd30bdb6ad0b1cb336c81c70b2546be38817c20f20ba01573db54b75b",
+      "bytes": 2307
+    },
+    {
+      "path": "src/pepr/operator/controllers/istio/ambient-waypoint.ts",
+      "blob": "d75ceb31867493c6f6b2f3fe48b96613df5bbdee",
+      "sha256": "8811723a84f81fd0b29b2291e6d004fcf0ffce5aca505396252a80f756c056f0",
+      "bytes": 16108
+    },
+    {
+      "path": "src/pepr/operator/controllers/keycloak/authservice/authservice.ts",
+      "blob": "2107daa7acfb53dd069e858f6326f75ca430351e",
+      "sha256": "a597fdc628b4d618aa3613050cc63999e9b053f0d2b45f62e60eaa7ee3280101",
+      "bytes": 9719
+    },
+    {
+      "path": "src/pepr/operator/controllers/keycloak/authservice/authorization-policy.ts",
+      "blob": "e60ed9608ab643b9e964e5d1bfcbfb362730976a",
+      "sha256": "8de17e010523d696e0cf788d6c9839fef2c1acb8f894e5386ec44737a70f1944",
+      "bytes": 12199
+    },
+    {
+      "path": "src/pepr/operator/controllers/keycloak/clients/client-credentials.ts",
+      "blob": "6ea29545a482fd267aaeb250a34f4928f9ea990b",
+      "sha256": "ee7d587e3f62611801b99d82ba0e2014e30bb5febcd0b4a749b1603db7052122",
+      "bytes": 8062
+    },
+    {
+      "path": "src/pepr/operator/controllers/monitoring/service-monitor.ts",
+      "blob": "47eb3d0fcaefa01dd0f0a36ae1216ac263fbdb81",
+      "sha256": "a7f1ea7bad1bd1a2cc36f11d50ecb6d7e8c05965f041f0fa321b8077b331652a",
+      "bytes": 2992
+    },
+    {
+      "path": "docs/how-to-guides/identity-and-authorization/enforce-group-based-access.mdx",
+      "blob": "bbbdcc7335f461573a5c90ebf3e2d250539522f5",
+      "sha256": "5c701ccba20606993f2f90c851522b11eeb6bc17da4610565c087ff04f412737",
+      "bytes": 5347
+    },
+    {
+      "path": "docs/how-to-guides/identity-and-authorization/protect-apps-with-authservice.mdx",
+      "blob": "4127a8ed8eaac7e1c592a9906d9221b4a5b032ad",
+      "sha256": "9a2468bdb59b4811b574c570632fa0af509b41f5ffab11ccd898740536d207d6",
+      "bytes": 9197
+    },
+    {
+      "path": "src/pepr/operator/controllers/keycloak/authservice/config.ts",
+      "blob": "03ca7bcce82cb414de7c697dca6e24463cb704fd",
+      "sha256": "28d54ef4a2cfe0668d80dd0dfbb46c580e55e599a58475c72a0b6c726e2ebfd0",
+      "bytes": 10875
+    },
+    {
+      "path": "src/pepr/operator/controllers/keycloak/clients/common.ts",
+      "blob": "b7a048356888929c17929830c08e086c61dd2e27",
+      "sha256": "b4e781f6d9eb9183629546eca0149d9de2c8d74b0ab375b482e8cef53e95dc78",
+      "bytes": 1317
+    }
+  ],
+  "event_producer_contract": {
+    "path": "src/pepr/operator/reconcilers/index.ts",
+    "function": "writeEvent",
+    "api": "core/v1 Event",
+    "type": "Warning",
+    "reason": "ReconciliationFailed",
+    "reportingComponent": "uds.dev/operator",
+    "forced_bindings": [
+      "metadata.namespace",
+      "involvedObject.apiVersion",
+      "involvedObject.kind",
+      "involvedObject.name",
+      "involvedObject.namespace",
+      "involvedObject.uid"
+    ],
+    "expected_involved_object": "The freshly created, strict-bound Package record; not labels or a name-only lookup",
+    "message_source": "err.data.message or err.message; treat as potentially sensitive/untrusted and never emit"
+  },
+  "fixed_categories": [
+    {
+      "category": "IDENTITY_UNAVAILABLE",
+      "match": "exact",
+      "pattern": "Identity & Authorization is not deployed, but the package has SSO configuration",
+      "source": "src/pepr/operator/reconcilers/package-reconciler.ts"
+    },
+    {
+      "category": "KEYCLOAK_CLIENT_SYNC",
+      "match": "prefix with expected client/name/namespace; suffix withheld",
+      "pattern": "Failed to process Keycloak request for client '<expected-client>', package <expected-namespace>/<expected-name>. Error: ",
+      "source": "src/pepr/operator/controllers/keycloak/client-sync.ts"
+    },
+    {
+      "category": "WAYPOINT_CREATE",
+      "match": "fixed prefix; suffix withheld",
+      "pattern": "Failed to create waypoint gateway: ",
+      "source": "src/pepr/operator/controllers/istio/ambient-waypoint.ts"
+    },
+    {
+      "category": "WAYPOINT_TIMEOUT",
+      "match": "full exact expected waypoint/namespace with bounded decimal elapsed",
+      "pattern": "Timeout waiting for waypoint pod <expected-waypoint> in <expected-namespace> after <decimal>ms",
+      "source": "src/pepr/operator/controllers/istio/ambient-waypoint.ts"
+    },
+    {
+      "category": "AUTHSERVICE_POLICY",
+      "match": "prefix with expected client/namespace; suffix withheld",
+      "pattern": "Failed to update auth policy for <expected-client> in <expected-namespace>: ",
+      "source": "src/pepr/operator/controllers/keycloak/authservice/authorization-policy.ts"
+    },
+    {
+      "category": "AUTHSERVICE_CONFIG_WRITE",
+      "match": "exact",
+      "pattern": "Failed to write authservice secret for config",
+      "source": "src/pepr/operator/controllers/keycloak/authservice/config.ts"
+    },
+    {
+      "category": "SERVICE_MONITOR",
+      "match": "prefix with expected Package name; suffix withheld",
+      "pattern": "Failed to process ServiceMonitors for <expected-name>, cause: ",
+      "source": "src/pepr/operator/controllers/monitoring/service-monitor.ts"
+    }
+  ],
+  "retry_backoff_messages": [
+    "Waiting 3 seconds before retrying package",
+    "Waiting 9 seconds before retrying package",
+    "Waiting 27 seconds before retrying package",
+    "Waiting 81 seconds before retrying package"
+  ],
+  "limits": {
+    "events": 32,
+    "payload_utf8_bytes": 65536,
+    "message_utf8_bytes": 4096,
+    "read_seconds_max": 5,
+    "original_package_deadline_seconds": 300,
+    "incomplete_pagination": "reject_without_fetching_more"
+  },
+  "limits_of_evidence": [
+    "Pinned upstream operator source is inspected; immutable artifact pinning does not by itself authenticate packaged operator/source equivalence.",
+    "No live Secret reads, provider access, trust/credential changes, cluster writes or runtime retries performed.",
+    "No application login, group membership, TLS acceptance or production-readiness claim."
+  ],
+  "raw_event_list_encoding": {
+    "repository": "kubernetes/kubernetes",
+    "ref": "v1.35.4",
+    "sources": [
+      {
+        "path": "staging/src/k8s.io/apimachinery/pkg/runtime/serializer/versioning/versioning.go",
+        "blob": "25f955ed7588693d4078c2a7cc4641dea49366cb"
+      },
+      {
+        "path": "staging/src/k8s.io/api/core/v1/types.go",
+        "blob": "705c82083cc506b27891ae19c5c35cba3610373b"
+      },
+      {
+        "path": "pkg/apis/core/v1/zz_generated.conversion.go",
+        "blob": "3770ea1916b7bc0c47396bb5795e02e69484979e"
+      },
+      {
+        "path": "staging/src/k8s.io/apimachinery/pkg/runtime/scheme.go",
+        "blob": "e2fbeabdd0dd787944456f77e1b9bfe69ef51b00"
+      },
+      {
+        "path": "staging/src/k8s.io/apimachinery/pkg/runtime/serializer/json/json.go",
+        "blob": "24f66a10174b04d6fcdde30d5155b829ae63daec"
+      },
+      {
+        "path": "staging/src/k8s.io/apimachinery/pkg/apis/meta/v1/types.go",
+        "blob": "9970e877d096d54a38a31a60e2799fac820a7718"
+      }
+    ],
+    "contract": [
+      "core/v1 EventList contains typed []Event items.",
+      "TypeMeta kind and apiVersion are optional string fields with omitempty JSON tags.",
+      "Generated internal Event to v1 Event conversion does not set TypeMeta; EventList conversion carries item structs.",
+      "Scheme convertToVersion sets target GroupVersionKind on the top-level object.",
+      "The JSON serializer encodes the object directly.",
+      "A raw v1/EventList can validly omit item kind/apiVersion; the enclosing exact list type determines the typed item kind."
+    ],
+    "required_classifier_behavior": [
+      "Require exact outer v1/EventList.",
+      "Accept absent per-item kind/apiVersion only under that exact outer type.",
+      "Reject explicit empty/null/wrong per-item kind/apiVersion.",
+      "Require involvedObject.apiVersion and kind independently and exactly; never infer these target-object identity fields."
+    ],
+    "limits": [
+      "Source/encoder contract proof, not a captured live EventList or full Kubernetes runtime execution.",
+      "Source blobs read through the public GitHub connector; raw source not persisted.",
+      "No live API request or cluster effect was used."
+    ]
+  },
+  "keycloak_status_subcategories": {
+    "prefix_contract": "After the complete expected-client/namespace/name outer prefix, match only an anchored literal status plus comma plus space; never disclose remainder",
+    "codes": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "429",
+      "500",
+      "502",
+      "503",
+      "504"
+    ],
+    "label_prefix": "KEYCLOAK_HTTP_",
+    "fallback": "KEYCLOAK_CLIENT_SYNC",
+    "meaning": "Observed fixed status prefix only; no causal credential, outage or TLS claim"
+  }
+}

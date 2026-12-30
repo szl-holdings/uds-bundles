@@ -9,6 +9,10 @@
 > similar, which uds-bundles already has at its root), and on purpose: nothing beyond repository boilerplate.
 > Links to the old repository's tree in the Markdown files were rewritten to point here.
 
+The active root Fleet source and disposable smoke workflows are described in
+[`docs/CANONICAL_CI.md`](docs/CANONICAL_CI.md). Historical repository CI and release
+artifacts do not qualify this maintained copy.
+
 ---
 
 # szl-fleet-overlay — SZL Fleet Deployment Overlay
@@ -19,7 +23,7 @@
 
 UDS Operator packages, Helm chart, and Zarf bundle for five SZL flagship surfaces plus the Defensive Control Plane.
 
-> **Trademark / non-affiliation notice.** SZL Holdings' use of "UDS" references Defense Unicorns' Unified Defense Stack (USPTO Serial 99831122). SZL Holdings is **not affiliated with Defense Unicorns**. SZL contributions to the UDS ecosystem are made through upstream PRs. Upstream **UDS Core** (AGPL-3.0) is used as a **deployment pattern / dependency only — it is not vendored or adopted into this repository**. See https://defenseunicorns.com/uds
+> **Trademark / non-affiliation notice.** SZL Holdings' use of "UDS" references Defense Unicorns' Unified Defense Stack (USPTO Serial 99831122). SZL Holdings is **not affiliated with Defense Unicorns**. SZL contributions to the UDS ecosystem are made through upstream PRs. The **UDS Core** runtime remains an external deployment dependency. A pinned, licensed Package CRD fixture and scoped companion policy are included for validation; their upstream notices and license are retained under `docs/third-party/uds-core/`. See https://defenseunicorns.com/uds
 
 Layers doctrine-pinned, hash-chained modeled receipt fixtures on top of UDS Fleet. The post-merge release workflow separately emits the signed Zarf artifact and DSSE SBOM attestation.
 
@@ -30,7 +34,15 @@ Layers doctrine-pinned, hash-chained modeled receipt fixtures on top of UDS Flee
 - [Zarf](https://docs.zarf.dev/getting-started/install/) v0.77+
 - [UDS CLI](https://uds.defenseunicorns.com/docs/getting-started/) v0.32+
 - [cosign](https://docs.sigstore.dev/cosign/installation/) v2.2+ (for signature verification)
-- A running UDS Core cluster (K3d for development: `uds deploy k3d-core`)
+- A separately qualified UDS Core cluster for the release path below. For a disposable Linux amd64 structural demo, use the owned lifecycle in [LOCAL_DEMO_OWNERSHIP.md](docs/LOCAL_DEMO_OWNERSHIP.md).
+
+## Owned local task entrypoints
+
+Use `uds run dev` for a fresh owned structural bootstrap and explicit `uds run build` /
+`uds run deploy-all` for the later artifact and DCP path. See
+[LOCAL_TASKS.md](docs/LOCAL_TASKS.md) for required keys/private access, source-bound
+builds, client-side receipt export and the distinct cleanup scopes. Historical
+release commands below do not qualify the new canonical source or a deployment.
 
 ## Quickstart — Register the Fleet and Deploy DCP
 
@@ -52,7 +64,9 @@ cosign verify-blob \
 uds zarf package deploy zarf-package-szl-fleet-overlay-amd64-0.2.0.tar.zst --confirm
 ```
 
-Before deployment, apply `configs/namespaces.yaml` and create `szl-defensive-control-plane-signing-keys` in `szl-defensive-control-plane` with two different 64-character lowercase hexadecimal values named `event-root-key-hex` and `evidence-key-hex`. Generate them independently through the cluster secret manager; never commit them. Zarf vendors the private DCP image into its seed registry. For direct Helm installs, set `apps.defensiveControlPlane.imagePullSecretName` to an existing `kubernetes.io/dockerconfigjson` Secret.
+Before full Fleet Zarf deployment, create the declared namespaces with `configs/namespaces.yaml` and create `szl-defensive-control-plane-signing-keys` in `szl-defensive-control-plane` with two different 64-character lowercase hexadecimal values named `event-root-key-hex` and `evidence-key-hex`. Generate them independently through the cluster secret manager; never commit them. Zarf vendors the private DCP image into its seed registry. For direct Helm installs, set `apps.defensiveControlPlane.imagePullSecretName` to an existing `kubernetes.io/dockerconfigjson` Secret.
+
+The full Fleet Zarf package performs normal registry initialization for its application namespaces during deployment. On a Zarf-enabled cluster, direct Helm or manual Package paths require that initialization before creating Package CRs; plain namespace creation is insufficient. For a fresh disposable cluster, use the maintained [owned local demo](docs/LOCAL_DEMO_OWNERSHIP.md) and its [namespace prerequisite](docs/CI_NAMESPACE_PREREQUISITES.md). That helper is limited to fresh owned CI/demo allocations; it is not a production or existing-cluster initialization tool. The guarded `local_tasks` bootstrap followed by full Fleet deployment retains its existing sequence.
 
 The DCP image is private while this overlay repository is public. Do not grant the public repository package-wide Actions access: GitHub warns that forks of a public repository may then be able to access a private package. Credentialed CI and the tag publisher instead require `DCP_PULL_USERNAME` and `DCP_PULL_TOKEN` Actions secrets for a dedicated low-privilege principal whose classic token has `read:packages` only. GitHub withholds those secrets from fork and Dependabot pull requests; those events explicitly report private-image pull, container self-smoke, and full Zarf build as `UNAVAILABLE` while public structural gates continue. Trusted same-repository PRs, pushes, and dispatches fail closed when either secret is absent. The `v0.2.0` publisher also fails closed until both secrets exist.
 
@@ -95,6 +109,26 @@ See [`SZL_FLEET_OVERLAY_DESIGN.md`](https://github.com/szl-holdings/uds-bundles/
 
 ---
 
+The pinned Zarf seed registry uses a persistent volume. Both CI and `make cluster-create`
+retain k3s local-path storage; `make uds-init` checks that its provisioner is ready and
+its StorageClass is default before initializing Zarf. An existing cluster created with
+local storage disabled will fail this check; inspect or deliberately recreate that test
+cluster instead of assuming a memory limit caused bootstrap failure.
+
+CI runs modeled receipt diagnostics even after a bootstrap failure, then requires successful
+cluster, storage, Zarf and UDS Core outcomes. A skipped or failed bootstrap stage fails the
+public job. Forks retain the separate explicitly unavailable private-image policy; passing
+public checks does not prove private-image access or production readiness.
+
+Core OCI artifacts are Zarf packages. CI and the explicit local structural demo
+deploy the digest-pinned `core-base` layer, then `core-identity-authorization`, using
+`uds zarf package deploy`. The separate `uds-bundle.yaml` preserves its full-Core
+scope and pins that package's index. The reviewed identities live in
+`configs/ci/core-artifacts.json`; byte identity does not establish a Core signature
+or authenticated artifact-to-source mapping. Package availability and application
+configuration remain live prerequisites; valid command shape alone does not
+establish deployment success.
+
 ## Fleet Application Inventory
 
 | App / capability        | Namespace      | Port | SSO Client ID       | Peat Node |
@@ -134,7 +168,7 @@ uds run validate
 
 ### Variant 2 — Helm Chart (GitOps / ArgoCD / Flux)
 
-Helm does not create the target application namespaces or any Secret values. Apply `configs/namespaces.yaml`, provision the two DCP signing keys, and—when pulling directly from private GHCR—precreate a registry Secret and set `apps.defensiveControlPlane.imagePullSecretName` before running the commands below. `--create-namespace` creates only `szl-system`.
+Helm does not create the target application namespaces or any Secret values. On Zarf-enabled clusters, initialize each application namespace through the normal Zarf deployment path before this direct Helm install; applying `configs/namespaces.yaml` alone does not initialize registry access for operator-created waypoint Pods. The full Fleet Zarf variant already performs that initialization. Provision the two DCP signing keys and—when pulling directly from private GHCR—precreate a registry Secret and set `apps.defensiveControlPlane.imagePullSecretName` before running the commands below. `--create-namespace` creates only `szl-system`. For fresh disposable clusters, follow the [owned local demo](docs/LOCAL_DEMO_OWNERSHIP.md) and [namespace prerequisite scope](docs/CI_NAMESPACE_PREREQUISITES.md).
 
 The DCP PVC carries `helm.sh/resource-policy: keep`; ordinary Helm uninstall and `uds run clean` preserve its SQLite evidence. Zarf removal is not claimed to preserve evidence. Destructive evidence removal is a separate, explicit operator action after an off-cluster backup and is intentionally not automated here.
 
@@ -160,20 +194,20 @@ Configs live in `configs/peat/`. Deploy via the Zarf or Helm variant — peat me
 
 ---
 
-## Deployment Order (strictly follows SHARED_CONTEXT.md sequence)
+## Bootstrap and deployment order
 
-```
-Phase                     Command
-─────────────────────────────────────────────────────────────────
-1. Zarf init (once)       uds zarf init --confirm
-2. Deploy uds-core        uds deploy oci://ghcr.io/defenseunicorns/packages/uds/core:1.5.0-upstream
-3. Pull fleet package     zarf package pull oci://ghcr.io/szl-holdings/packages/szl-fleet-overlay:0.2.0 --architecture amd64
-   Deploy fleet package   uds zarf package deploy zarf-package-szl-fleet-overlay-amd64-0.2.0.tar.zst --confirm
-   (or Helm variant)      helm upgrade --install szl-fleet-overlay ./chart -n szl-system --create-namespace \
-                            -f chart/values/prod.yaml
-4. Verify portal tiles    curl -sk https://portal.uds.dev/api/packages | jq '.[] | select(.name | startswith("szl"))'
-5. Verify source hashes   python3 scripts/source_checksums.py check
-```
+For the owned local structural demo, run `make preflight` then `make demo-up` from
+this directory. The wrapper requires storage, Zarf initialization, digest-pinned
+Core base/identity packages, authenticated metrics, and Package readiness in that
+order. It records local ownership and propagates stage failures. Use `make
+demo-tear-down` for scoped cleanup. See
+[LOCAL_DEMO_OWNERSHIP.md](docs/LOCAL_DEMO_OWNERSHIP.md) for prerequisites and limits.
+
+Release deployment still requires a separately qualified full-Core environment,
+the artifact verification above, private DCP image access, provisioned signing
+Secrets, and owner-controlled deployment acceptance. HTTPS checks must validate
+the certificate and hostname; the local structural demo supplies no production
+TLS, login, provider, or Peat mesh acceptance.
 
 ---
 
@@ -272,8 +306,10 @@ no Keycloak SSO client, no ServiceMonitor.
 
 ### Apply stand-alone Package CRs
 
+UDS Core must be running and, on Zarf-enabled clusters, each target namespace must have normal Zarf registry initialization before these commands. Plain namespace creation or reapplying a Package does not supply it. The full Fleet Zarf package initializes its namespaces; fresh disposable users should use the [owned local demo](docs/LOCAL_DEMO_OWNERSHIP.md), whose [namespace helper](docs/CI_NAMESPACE_PREREQUISITES.md) refuses existing allocations and is not a production or general existing-cluster tool.
+
 ```bash
-# Apply a single flagship's Package CR (requires UDS Core already running)
+# Apply only after UDS Core and normal Zarf namespace initialization
 kubectl apply -f uds-packages/a11oy.yaml
 
 # Apply all at once

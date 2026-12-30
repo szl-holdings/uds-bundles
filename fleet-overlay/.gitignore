@@ -1,0 +1,13 @@
+
+
+# Private local demo allocation, kubeconfig and dependency cache.
+.demo-state/
+
+# Private local artifact and its build receipt.
+.fleet-build/
+__pycache__/
+*.py[cod]
+zarf-package-*.tar.zst
+zarf-package-*.tar
+uds-bundle-*.tar.zst
+sboms/

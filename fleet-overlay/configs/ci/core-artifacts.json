@@ -1,0 +1,195 @@
+{
+  "scope": "Content identity pins for public disposable CI and existing full-Core bundle; not authenticated source equivalence or production approval.",
+  "observed_at_utc": "2026-12-30T04:10:55.624726+00:00",
+  "registry_evidence": "Anonymous official GHCR metadata; raw index, amd64 manifest and config descriptor digests/sizes verified. Package/image archives were not downloaded.",
+  "packages": [
+    {
+      "repository": "ghcr.io/defenseunicorns/packages/uds/core-base",
+      "observed_tag": "1.5.0-upstream",
+      "index_digest": "sha256:29e0a1bc43ebd6fd736a746ad7525c2fcbded7709a8880a39bdc1c063c3eb7d8",
+      "amd64_manifest_digest": "sha256:f78774b9c0a793c525ad627c963608e91c47d2149a08e5326309f6d1bcacb19b",
+      "package_platform": {
+        "architecture": "amd64",
+        "os": "multi"
+      },
+      "config_digest": "sha256:118c9ef1d1e063f6ebf799b6e0ea28c4e16ae972a192c5ed3e92293f863dbef0",
+      "package": {
+        "name": "core-base",
+        "version": "1.5.0",
+        "architecture": "amd64",
+        "flavor": "upstream",
+        "builder_version": "v0.76.0",
+        "signed": false,
+        "provenance_files": [
+          "checksums.txt"
+        ]
+      },
+      "observed_components": [
+        "uds-crds",
+        "prometheus-operator-crds",
+        "uds-operator-config",
+        "pepr-uds-core",
+        "uds-exemptions",
+        "istio-controlplane",
+        "gateway-api-crds",
+        "istio-admin-gateway",
+        "istio-tenant-gateway",
+        "istio-passthrough-gateway",
+        "istio-egress-ambient",
+        "istio-egress-gateway"
+      ]
+    },
+    {
+      "repository": "ghcr.io/defenseunicorns/packages/uds/core-identity-authorization",
+      "observed_tag": "1.5.0-upstream",
+      "index_digest": "sha256:c8610bfc74e867c9584980e824add65b854ecb1b9a9d5cbf239ab2f929fcd6e0",
+      "amd64_manifest_digest": "sha256:18c302ec0112e15f7e9b756b740afe6c976885797fdbcb935b02b66a3c02233c",
+      "package_platform": {
+        "architecture": "amd64",
+        "os": "multi"
+      },
+      "config_digest": "sha256:f8328e59f2e5892e5e7bf2cc6156d6e88d0cf2235b1a33319da23093a2fa99f8",
+      "package": {
+        "name": "core-identity-authorization",
+        "version": "1.5.0",
+        "architecture": "amd64",
+        "flavor": "upstream",
+        "builder_version": "v0.76.0",
+        "signed": false,
+        "provenance_files": [
+          "checksums.txt"
+        ]
+      },
+      "observed_components": [
+        "keycloak",
+        "authservice"
+      ]
+    },
+    {
+      "repository": "ghcr.io/defenseunicorns/packages/uds/core",
+      "observed_tag": "1.5.0-upstream",
+      "index_digest": "sha256:3c9e3b0bece56c1d9814258ac593f4dd20c73284157cb7cad32053010d6c299d",
+      "amd64_manifest_digest": "sha256:b08899e1847e5d41da13317b5a819db54bfffcbf02263271e1c7286896fe1ef9",
+      "package_platform": {
+        "architecture": "amd64",
+        "os": "multi"
+      },
+      "config_digest": "sha256:64dec816774c14d0ac74bd8657c1d9da9f22926cfa6dc2a7511044ce8299e988",
+      "package": {
+        "name": "core",
+        "version": "1.5.0",
+        "architecture": "amd64",
+        "flavor": "upstream",
+        "builder_version": "v0.76.0",
+        "signed": false,
+        "provenance_files": [
+          "checksums.txt"
+        ]
+      },
+      "observed_components": [
+        "uds-crds",
+        "prometheus-operator-crds",
+        "uds-operator-config",
+        "pepr-uds-core",
+        "uds-exemptions",
+        "istio-controlplane",
+        "gateway-api-crds",
+        "istio-admin-gateway",
+        "istio-tenant-gateway",
+        "istio-passthrough-gateway",
+        "istio-egress-ambient",
+        "istio-egress-gateway",
+        "metrics-server",
+        "keycloak",
+        "falco",
+        "loki",
+        "kube-prometheus-stack",
+        "prometheus-blackbox-exporter",
+        "vector",
+        "grafana",
+        "authservice",
+        "velero"
+      ]
+    }
+  ],
+  "source_tag": {
+    "repository": "defenseunicorns/uds-core",
+    "tag": "v1.5.0",
+    "commit": "ab4d223e98de265643110d5703d326f41275fccf",
+    "relationship": "Tag and package version agree; no authenticated artifact-to-source mapping established."
+  },
+  "signature_status": {
+    "embedded_packages_signed": false,
+    "standard_discovery": "OCI referrers and legacy .sig/.att metadata for all three index and amd64 subjects returned HTTP 404. This bounded non-discovery does not prove absence of external signing evidence.",
+    "policy": "Existing overlay release signature, DCO, signed-main-commit and approving-review gates remain. No Core trusted signing identity/key was established from inspected instructions; no skip or unsigned-acceptance flags are added."
+  },
+  "reference_contract": {
+    "uds_version": "v0.32.0",
+    "zarf_version": "v0.77.0",
+    "bundle_ref": "UDS joins repository + colon + ref; tag@sha256 is required here. ORAS v2.6.0 discards the tag and resolves the supplied digest.",
+    "architecture": "CI pins amd64 child manifests and rejects non-x86_64 runners. Full bundle pins its existing multi-architecture index; it is not reduced to slim components.",
+    "source_bindings": [
+      {
+        "repository": "defenseunicorns/uds-cli",
+        "ref": "v0.32.0",
+        "path": "src/pkg/bundler/fetcher/remote.go",
+        "blob": "f00c21e0e5effe769bffa931e08cb62b7551ab95",
+        "git_blob_verified": true,
+        "url": "https://github.com/defenseunicorns/uds-cli/blob/v0.32.0/src/pkg/bundler/fetcher/remote.go"
+      },
+      {
+        "repository": "defenseunicorns/uds-cli",
+        "ref": "v0.32.0",
+        "path": "src/pkg/bundler/fetcher/common.go",
+        "blob": "467aef0e6fa42fd77367f47f28959329e364fddc",
+        "git_blob_verified": true,
+        "url": "https://github.com/defenseunicorns/uds-cli/blob/v0.32.0/src/pkg/bundler/fetcher/common.go"
+      },
+      {
+        "repository": "zarf-dev/zarf",
+        "ref": "b74471f19ddb6e8741a30b625bdcf2639f4d327e",
+        "path": "src/pkg/zoci/common.go",
+        "blob": "ad9d808e750da7c2c141dfb17fcdbf426d9d8789",
+        "git_blob_verified": true,
+        "url": "https://github.com/zarf-dev/zarf/blob/b74471f19ddb6e8741a30b625bdcf2639f4d327e/src/pkg/zoci/common.go"
+      },
+      {
+        "repository": "defenseunicorns/pkg",
+        "ref": "oci/v1.3.0",
+        "path": "oci/common.go",
+        "blob": "86da7bfe06a761db040b6f43d059d588c2a7ad12",
+        "git_blob_verified": true,
+        "url": "https://github.com/defenseunicorns/pkg/blob/oci/v1.3.0/oci/common.go"
+      },
+      {
+        "repository": "defenseunicorns/pkg",
+        "ref": "oci/v1.3.0",
+        "path": "oci/fetch.go",
+        "blob": "c94c0d42b7ea510464c62ff41d9f4cf4a3c0eafd",
+        "git_blob_verified": true,
+        "url": "https://github.com/defenseunicorns/pkg/blob/oci/v1.3.0/oci/fetch.go"
+      },
+      {
+        "repository": "oras-project/oras-go",
+        "ref": "v2.6.0",
+        "path": "registry/reference.go",
+        "blob": "54c72fd29cdb3dbb852dfd947e5aa0489055141c",
+        "git_blob_verified": true,
+        "url": "https://github.com/oras-project/oras-go/blob/v2.6.0/registry/reference.go"
+      },
+      {
+        "repository": "zarf-dev/zarf",
+        "ref": "b74471f19ddb6e8741a30b625bdcf2639f4d327e",
+        "path": "go.mod",
+        "blob": "1d85c142551b4a4af7846ef66a3243e5d1d67221",
+        "git_blob_verified": true,
+        "url": "https://github.com/zarf-dev/zarf/blob/b74471f19ddb6e8741a30b625bdcf2639f4d327e/go.mod"
+      }
+    ]
+  },
+  "remaining_gaps": [
+    "No authenticated package-to-source mapping or Core signature qualification.",
+    "Manual k3d-core:latest bootstrap is a distinct mutable bundle path; root is repairing local lifecycle separately.",
+    "No archive/package deployment or runtime acceptance performed by this pin lane."
+  ]
+}

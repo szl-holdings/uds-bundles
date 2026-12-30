@@ -1,0 +1,677 @@
+# .github/workflows/fleet-overlay-smoke.yml
+# SZL Fleet Overlay — k3d Smoke Test CI
+#
+# Active root workflow for the maintained uds-bundles/fleet-overlay source.
+# Public structural and private-image work run independently after preflight.
+# The existing aggregate check still fails when either job fails. Private DCP image smoke
+# and full Zarf package build run only when a same-repository event receives a
+# dedicated read-only package credential; fork workflows never receive it.
+#
+# Doctrine v11 LOCKED 749/14/163 · Λ = Conjecture 1 · SLSA L1
+# Section 889 = 5 vendors · NO Iron Bank / FedRAMP / CMMC / SWFT / Mission Owner
+# SLSA L1 honest — provenance generated but not published to Rekor
+#
+# Signed-off-by: Yachay <yachay@szlholdings.ai>
+# Co-Authored-By: Perplexity Computer Agent <agent@perplexity.ai>
+
+name: Fleet overlay smoke
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'fleet-overlay/**'
+      - '.github/workflows/fleet-overlay-smoke.yml'
+      - '.github/workflows/fleet-overlay-ci.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'fleet-overlay/**'
+      - '.github/workflows/fleet-overlay-smoke.yml'
+      - '.github/workflows/fleet-overlay-ci.yml'
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+    working-directory: fleet-overlay
+
+concurrency:
+  group: fleet-overlay-smoke-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  K3D_VERSION:     5.8.3
+  # Canonical SZL toolchain: uds-cli v0.32.0 (ships Zarf v0.77.0). Matches the
+  # tower runbook + CONTINUITY_ROADMAP. The Linux asset is a RAW binary, not a tarball.
+  UDS_VERSION:     0.32.0
+  # UDS Core OCI tag. UPSTREAM flavor (NOT registry1/Iron Bank — keeps the honesty line
+  # clean). Verified published + pullable on GHCR from this environment:
+  #   ghcr.io/defenseunicorns/packages/uds/core:1.5.0-upstream
+  # (the demo/slim-dev target named in team/uds_latest_specs.md). UDS Core 1.x exists
+  # upstream; 1.5.0 is the unified target — matched to szl-uds-deployment.
+  # Bootstrap steps defer failure until modeled receipt diagnostics finish; an
+  # explicit final bootstrap gate requires cluster, storage, Zarf and Core success.
+  # The full package build additionally requires the private-image credential.
+  CLUSTER_NAME:    szl-smoke-${{ github.run_id }}-${{ github.run_attempt }}
+  DOCTRINE_PIN:    "749/14/163"
+  DOCTRINE_COMMIT: "c7c0ba17"
+
+jobs:
+  # ───────────────────────────────────────────────────────────────────────────
+  # Job 1: preflight — verify repo structure before spinning anything up
+  # ───────────────────────────────────────────────────────────────────────────
+  preflight:
+    name: Preflight — repo structure
+    runs-on: ubuntu-22.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install verified preflight Python dependency
+        timeout-minutes: 3
+        run: |
+          dependency_path="$RUNNER_TEMP/fleet-preflight-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}.python"
+          mkdir -m 700 "$dependency_path"
+          python3 -m pip --isolated --disable-pip-version-check install \
+            --require-hashes --only-binary=:all: --no-deps --no-compile \
+            --target "$dependency_path" -r scripts/requirements-ci-network.txt
+          PYTHONPATH="$dependency_path" python3 -c \
+            'import pathlib, sys, yaml; assert yaml.__version__ == "6.0.3"; assert pathlib.Path(yaml.__file__).resolve().is_relative_to(pathlib.Path(sys.argv[1]).resolve())' \
+            "$dependency_path"
+          printf 'PYTHONPATH=%s\n' "$dependency_path" >> "$GITHUB_ENV"
+
+      - name: Verify required files
+        run: |
+          echo "=== Doctrine invariant check ==="
+          echo "Pin: ${DOCTRINE_PIN} @ ${DOCTRINE_COMMIT}"
+          for f in \
+            Makefile \
+            tasks.yaml \
+            zarf.yaml \
+            scripts/preflight.sh \
+            scripts/seed-receipts.py \
+            scripts/source_checksums.py \
+            configs/namespaces.yaml \
+            configs/packages/package-a11oy.yaml \
+            configs/packages/package-sentra.yaml \
+            configs/packages/package-amaru.yaml \
+            configs/packages/package-rosie.yaml \
+            configs/packages/package-killinchu.yaml \
+            configs/packages/package-defensive-control-plane.yaml \
+            configs/workloads/defensive-control-plane.yaml \
+            receipts/doctrine-pin.yaml; do
+            if [ -f "$f" ]; then
+              echo "  ✅  $f"
+            else
+              echo "  ⛔  MISSING: $f"
+              exit 1
+            fi
+          done
+
+      - name: Verify maintained source bindings
+        run: python3 scripts/source_checksums.py check
+
+      - name: Doctrine pin grep — NO Iron Bank / FedRAMP
+        run: |
+          # NOTE: grep excludes lines that list these frameworks as EXCLUDED/DENIED
+          # (e.g. doctrine-pin.yaml excludedFrameworks list, demo-receipts DENY verdicts).
+          # These are honest disclosures that we do NOT use these frameworks.
+          VIOLATIONS=0
+          for banned in "Iron Bank" "FedRAMP" "CMMC" "SWFT" "Mission Owner"; do
+            HITS=$(grep -rn "$banned" configs/ receipts/ zarf.yaml tasks.yaml 2>/dev/null | \
+              grep -viE "excludedFrameworks|excluded|DENY|verdict.*deny|deny.*verdict|violations|not.*${banned}|no.*${banned}|:[[:space:]]*-[[:space:]]" || true)
+            if [ -n "$HITS" ]; then
+              echo "$HITS"
+              echo "⛔  DOCTRINE VIOLATION: found '$banned' in configs/receipts (not in exclusion context)"
+              VIOLATIONS=$((VIOLATIONS+1))
+            fi
+          done
+          if [ "$VIOLATIONS" -gt 0 ]; then
+            echo "Doctrine violations detected. Failing."
+            exit 1
+          fi
+          echo "✅  No doctrine violations in configs/receipts"
+
+      - name: Verify doctrine-pin.yaml content
+        run: |
+          python3 - <<'EOF'
+          import yaml, sys
+          with open("receipts/doctrine-pin.yaml") as f:
+              doc = yaml.safe_load(f)
+          spec = doc.get("spec", {})
+          doctrine = spec.get("doctrine", {})
+          compliance = spec.get("compliance", {})
+
+          errors = []
+          if doctrine.get("version") != "v11":
+              errors.append(f"doctrine.version = {doctrine.get('version')} (need v11)")
+          if doctrine.get("pin") != "749/14/163":
+              errors.append(f"doctrine.pin = {doctrine.get('pin')} (need 749/14/163)")
+          if doctrine.get("kernelCommit") != "c7c0ba17":
+              errors.append(f"doctrine.kernelCommit = {doctrine.get('kernelCommit')} (need c7c0ba17)")
+          if doctrine.get("lambda") != "Conjecture 1":
+              errors.append(f"doctrine.lambda = {doctrine.get('lambda')} (need Conjecture 1)")
+          if compliance.get("slsaLevel") != "L1":
+              errors.append(f"compliance.slsaLevel = {compliance.get('slsaLevel')} (need L1)")
+          vendors = compliance.get("section889Vendors", [])
+          expected = {"Huawei", "ZTE", "Hytera", "Hikvision", "Dahua"}
+          if set(vendors) != expected:
+              errors.append(f"section889Vendors mismatch: {set(vendors)} != {expected}")
+
+          if errors:
+              print("⛔  Doctrine invariant violations:")
+              for e in errors:
+                  print(f"     {e}")
+              sys.exit(1)
+          print("✅  doctrine-pin.yaml invariants OK")
+          EOF
+
+      - name: Verify immutable Defensive Control Plane image
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import re
+          import yaml
+          from pathlib import Path
+
+          docs = list(yaml.safe_load_all(
+              Path("configs/workloads/defensive-control-plane.yaml").read_text(encoding="utf-8")
+          ))
+          deployments = [doc for doc in docs if doc and doc.get("kind") == "Deployment"]
+          assert len(deployments) == 1
+          image = deployments[0]["spec"]["template"]["spec"]["containers"][0]["image"]
+          assert re.fullmatch(
+              r"ghcr\.io/szl-holdings/szl-defensive-control-plane@sha256:[0-9a-f]{64}", image
+          ), image
+          print(image)
+          PY
+
+  # ───────────────────────────────────────────────────────────────────────────
+  # Job 2: public structural cluster work, independent of private-image access
+  # ───────────────────────────────────────────────────────────────────────────
+  public-smoke:
+    name: Public structural cluster
+    runs-on: ubuntu-22.04
+    needs: preflight
+    timeout-minutes: 75
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set isolated cluster state path
+        run: |
+          printf 'KUBECONFIG=%s/%s.yaml\n' "$RUNNER_TEMP" "$CLUSTER_NAME" >> "$GITHUB_ENV"
+
+      - name: Install verified CI Python dependency
+        timeout-minutes: 3
+        run: |
+          dependency_path="$RUNNER_TEMP/$CLUSTER_NAME.python"
+          mkdir -m 700 "$dependency_path"
+          python3 -m pip --isolated --disable-pip-version-check install \
+            --require-hashes --only-binary=:all: --no-deps --no-compile \
+            --target "$dependency_path" -r scripts/requirements-ci-network.txt
+          PYTHONPATH="$dependency_path" python3 -c \
+            'import pathlib, sys, yaml; assert yaml.__version__ == "6.0.3"; assert pathlib.Path(yaml.__file__).resolve().is_relative_to(pathlib.Path(sys.argv[1]).resolve())' \
+            "$dependency_path"
+          printf 'PYTHONPATH=%s\n' "$dependency_path" >> "$GITHUB_ENV"
+
+      - name: System info
+        run: |
+          echo "=== Host ==="
+          uname -a
+          free -h
+          df -h .
+          docker version
+          echo ""
+          echo "=== inotify ==="
+          cat /proc/sys/fs/inotify/max_user_watches
+          cat /proc/sys/fs/inotify/max_user_instances
+
+      - name: Raise inotify limits
+        run: |
+          sudo sysctl fs.inotify.max_user_watches=1048576
+          sudo sysctl fs.inotify.max_user_instances=8192
+
+      - name: Install k3d ${{ env.K3D_VERSION }}
+        timeout-minutes: 5
+        run: python3 scripts/install_ci_tool.py k3d
+
+      - name: Install UDS CLI ${{ env.UDS_VERSION }}
+        timeout-minutes: 5
+        run: python3 scripts/install_ci_tool.py uds
+
+      - name: Create k3d cluster
+        id: create-cluster
+        continue-on-error: true  # preserve diagnostics; the final bootstrap gate requires success
+        run: python3 scripts/ci_cluster.py create
+
+      - name: Install owned CI network prerequisites
+        id: ci-network
+        if: steps.create-cluster.outcome == 'success'
+        continue-on-error: true  # raw network outcome remains required by the final gate
+        timeout-minutes: 10
+        run: python3 scripts/ci_network.py install
+        env:
+          KUBECONFIG: ${{ env.KUBECONFIG }}
+
+      - name: Verify local storage prerequisites
+        id: local-storage
+        if: steps.ci-network.outcome == 'success'
+        continue-on-error: true  # preserve diagnostics; the final bootstrap gate requires success
+        timeout-minutes: 3
+        run: |
+          python3 scripts/ci_cluster.py guard
+          bash scripts/check-local-storage.sh
+        env:
+          KUBECONFIG: ${{ env.KUBECONFIG }}
+
+      - name: Zarf init
+        id: zarf-init
+        if: steps.local-storage.outcome == 'success'
+        continue-on-error: true  # preserve diagnostics; the final bootstrap gate requires success
+        run: |
+          python3 scripts/ci_cluster.py guard
+          # download-init seeds the zarf-init package locally first; `zarf init`
+          # does NOT auto-fetch it (the deploy-proof squad hit this exact blocker).
+          uds zarf tools download-init
+          uds zarf init --confirm --log-level warn
+        env:
+          KUBECONFIG: ${{ env.KUBECONFIG }}
+
+      - name: Deploy UDS Core (slim — base+identity)
+        id: uds-core
+        if: steps.zarf-init.outcome == 'success'
+        run: |
+          set -euo pipefail
+          if [ "$(uname -m)" != "x86_64" ]; then
+            echo 'Core CI package pins require an x86_64 runner' >&2
+            exit 1
+          fi
+          # Reviewed content identities; no signing/source-equivalence assertion.
+          references="$(python3 scripts/ci_core_artifacts.py slim amd64)"
+          while IFS= read -r reference; do
+            python3 scripts/ci_cluster.py guard
+            uds zarf package deploy "$reference" --architecture amd64 --confirm --log-level warn
+          done <<< "$references"
+          python3 scripts/ci_network.py verify
+        env:
+          KUBECONFIG: ${{ env.KUBECONFIG }}
+        continue-on-error: true  # preserve diagnostics; the final bootstrap gate requires success
+
+      - name: Install and verify owned CI metrics prerequisites
+        id: ci-metrics
+        if: steps.uds-core.outcome == 'success'
+        continue-on-error: true  # raw metrics outcome remains required by the final gate
+        timeout-minutes: 25
+        run: |
+          timeout --signal=TERM --kill-after=5s 900s python3 scripts/ci_metrics.py install
+          # Allow bounded metrics sampling and HPA reconciliation after initial readiness.
+          for attempt in $(seq 1 4); do
+            if timeout --signal=TERM --kill-after=5s 90s python3 scripts/ci_metrics.py verify; then
+              break
+            fi
+            test "${attempt}" -lt 4
+            sleep 10
+          done
+        env:
+          KUBECONFIG: ${{ env.KUBECONFIG }}
+
+      - name: Capture bootstrap failure diagnostics
+        if: always() && steps.create-cluster.outcome == 'success' && (steps.ci-network.outcome != 'success' || steps.local-storage.outcome != 'success' || steps.zarf-init.outcome != 'success' || steps.uds-core.outcome != 'success' || steps.ci-metrics.outcome != 'success')
+        timeout-minutes: 3
+        run: |
+          python3 scripts/ci_cluster.py guard
+          # Metadata only: no Secrets, ConfigMaps, pod logs or credential contents.
+          # Service addresses/endpoints distinguish gateway allocation from pod readiness.
+          kubectl --request-timeout=10s get storageclass || true
+          kubectl --request-timeout=10s get pvc -A || true
+          kubectl --request-timeout=10s get pods -A -o wide || true
+          kubectl --request-timeout=10s get services -A -o wide --show-labels || true
+          kubectl --request-timeout=10s get endpointslices.discovery.k8s.io -A -o wide || true
+          kubectl --request-timeout=10s get deployments,daemonsets -A -o wide || true
+          kubectl --request-timeout=10s get events -A --field-selector type=Warning --sort-by=.metadata.creationTimestamp | tail -80 || true
+        env:
+          KUBECONFIG: ${{ env.KUBECONFIG }}
+
+      - name: Initialize owned Fleet namespaces through Zarf
+        id: ci-namespaces
+        timeout-minutes: 7
+        if: steps.ci-metrics.outcome == 'success'
+        run: |
+          python3 scripts/ci_namespaces.py install
+          python3 scripts/ci_namespaces.py verify
+        env:
+          KUBECONFIG: ${{ env.KUBECONFIG }}
+
+      - name: Create and require current Fleet Package reconciliation
+        id: fleet-packages
+        if: steps.ci-metrics.outcome == 'success' && steps.ci-namespaces.outcome == 'success'
+        timeout-minutes: 7
+        run: |
+          set -euo pipefail
+          python3 scripts/ci_packages.py packages | tee -a "${GITHUB_STEP_SUMMARY}"
+        env:
+          KUBECONFIG: ${{ env.KUBECONFIG }}
+
+      - name: Classify optional Peat admission without claiming mesh readiness
+        id: peat-structural
+        if: steps.ci-metrics.outcome == 'success' && steps.fleet-packages.outcome == 'success'
+        timeout-minutes: 7
+        run: |
+          set -euo pipefail
+          python3 scripts/ci_packages.py peat | tee -a "${GITHUB_STEP_SUMMARY}"
+        env:
+          KUBECONFIG: ${{ env.KUBECONFIG }}
+
+      # Validate the committed fixture before any generator execution so CI
+      # cannot hide drift by overwriting the artifact under test.
+      - name: Validate committed modeled receipt chain
+        run: |
+          python3 - <<'EOF'
+          import hashlib, json, sys
+          with open("receipts/demo-receipts.jsonl") as f:
+              receipts = [json.loads(l) for l in f]
+          assert len(receipts) == 24, f"Expected 24 receipts, got {len(receipts)}"
+          flagships = {r["flagship"] for r in receipts}
+          assert flagships == {"a11oy","sentra","amaru","rosie","killinchu","defensive-control-plane"}, \
+              f"Missing flagships: {flagships}"
+          # Verify chain integrity
+          prev = "0"*64
+          for r in receipts:
+              if r["prev_hash"] != prev:
+                  print(f"⛔  Chain broken at seq={r['seq']}")
+                  sys.exit(1)
+              assert r["payload"]["prev_hash"] == r["prev_hash"], r["seq"]
+              actual = hashlib.sha3_256(
+                  json.dumps(r["payload"], sort_keys=True).encode()
+              ).hexdigest()
+              assert actual == r["receipt_hash"], r["seq"]
+              prev = r["receipt_hash"]
+          # Verify doctrine pin in each receipt
+          for r in receipts:
+              d = r.get("doctrine", {})
+              assert d.get("version") == "v11", f"Doctrine version wrong: {d}"
+              assert d.get("lambda_status") == "Conjecture 1", f"Lambda wrong: {d}"
+              assert r.get("evidence_state") == "MODELED", r
+              assert r.get("scope") == "synthetic-demo", r
+              assert r.get("production_operational") is False, r
+          print(f"✅  {len(receipts)} receipts, chain intact, doctrine correct")
+          EOF
+
+      - name: Exercise receipt generator without changing committed artifacts
+        run: |
+          set -euo pipefail
+          before_json=$(sha256sum receipts/demo-receipts.jsonl | awk '{print $1}')
+          before_summary=$(sha256sum receipts/demo-receipts-summary.md | awk '{print $1}')
+          python3 scripts/seed-receipts.py
+          test "$(wc -l < receipts/demo-receipts.jsonl)" -eq 24
+          git diff --exit-code -- scripts/seed-receipts.py
+          # The timestamped modeled fixture is intentionally non-reproducible;
+          # restore it so later steps inspect the committed artifact.
+          git restore --source=HEAD -- receipts/demo-receipts.jsonl receipts/demo-receipts-summary.md
+          test "$(sha256sum receipts/demo-receipts.jsonl | awk '{print $1}')" = "${before_json}"
+          test "$(sha256sum receipts/demo-receipts-summary.md | awk '{print $1}')" = "${before_summary}"
+
+      - name: Validate Package CR namespaces exist
+        if: steps.ci-metrics.outcome == 'success'
+        timeout-minutes: 2
+        run: |
+          python3 scripts/ci_namespaces.py active
+        env:
+          KUBECONFIG: ${{ env.KUBECONFIG }}
+
+      - name: Smoke — live HF Space health checks
+        if: steps.zarf-init.outcome == 'success'
+        run: |
+          PASS=0; FAIL=0
+          for app in a11oy sentra amaru rosie killinchu; do
+            code=$(curl -sf --max-time 10 \
+              https://szlholdings-${app}.hf.space/api/health \
+              -o /dev/null -w "%{http_code}" 2>/dev/null || echo "ERR")
+            if [ "$code" = "200" ]; then
+              echo "  ✅  $app.hf.space = $code"
+              PASS=$((PASS+1))
+            else
+              echo "  ⚠️   $app.hf.space = $code (non-critical: may be cold-starting)"
+              FAIL=$((FAIL+1))
+            fi
+          done
+          echo "HF Space health: PASS=$PASS  WARN=$FAIL"
+          # Don't fail CI on HF Space issues — they're external; cluster is the artifact
+
+      - name: Require verified in-cluster bootstrap
+        if: always()
+        env:
+          PACKAGES_OUTCOME: ${{ steps.fleet-packages.outcome }}
+          PEAT_OUTCOME: ${{ steps.peat-structural.outcome }}
+          METRICS_OUTCOME: ${{ steps.ci-metrics.outcome }}
+          NAMESPACES_OUTCOME: ${{ steps.ci-namespaces.outcome }}
+          NETWORK_OUTCOME: ${{ steps.ci-network.outcome }}
+          CLUSTER_OUTCOME: ${{ steps.create-cluster.outcome }}
+          STORAGE_OUTCOME: ${{ steps.local-storage.outcome }}
+          ZARF_OUTCOME: ${{ steps.zarf-init.outcome }}
+          CORE_OUTCOME: ${{ steps.uds-core.outcome }}
+        run: |
+          test "${NAMESPACES_OUTCOME}" = success \
+            || { echo "::error::Owned Fleet namespace prerequisites were not verified"; exit 1; }
+          test "${PACKAGES_OUTCOME}" = success \
+            || { echo "::error::Fleet Package convergence was not verified"; exit 1; }
+          test "${PEAT_OUTCOME}" = success \
+            || { echo "::error::Optional Peat admission classification failed; mesh remains unqualified"; exit 1; }
+          test "${METRICS_OUTCOME}" = success \
+            || { echo "::error::CI metrics prerequisites were not verified"; exit 1; }
+          test "${NETWORK_OUTCOME}" = success \
+            || { echo "::error::CI network prerequisites were not verified"; exit 1; }
+          python3 scripts/check_bootstrap_outcomes.py \
+            "${CLUSTER_OUTCOME}" "${STORAGE_OUTCOME}" "${ZARF_OUTCOME}" "${CORE_OUTCOME}"
+
+      - name: Tear down cluster
+        if: always()
+        timeout-minutes: 3
+        run: python3 scripts/ci_cluster.py delete
+
+      - name: Upload receipt artifact
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: demo-receipts-${{ github.run_id }}
+          path: |
+            fleet-overlay/receipts/demo-receipts.jsonl
+            fleet-overlay/receipts/demo-receipts-summary.md
+          retention-days: 7
+
+  # Private access failures remain gating but cannot suppress public diagnostics.
+  private-dcp-proof:
+    name: Private DCP image and package proof
+    runs-on: ubuntu-22.04
+    needs: preflight
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Detect private DCP pull credentials
+        id: dcp-credentials
+        env:
+          DCP_PULL_TOKEN: ${{ secrets.DCP_PULL_TOKEN }}
+          DCP_PULL_USERNAME: ${{ secrets.DCP_PULL_USERNAME }}
+          TRUSTED_EVENT: >-
+            ${{ (github.event_name != 'pull_request' ||
+                 github.event.pull_request.head.repo.full_name == github.repository) &&
+                github.actor != 'dependabot[bot]' }}
+        run: |
+          set -euo pipefail
+          if [ "${TRUSTED_EVENT}" = "true" ]; then
+            test -n "${DCP_PULL_USERNAME}" \
+              || { echo "Missing DCP_PULL_USERNAME for trusted CI event"; exit 1; }
+            test -n "${DCP_PULL_TOKEN}" \
+              || { echo "Missing DCP_PULL_TOKEN for trusted CI event"; exit 1; }
+            echo "available=true" >> "${GITHUB_OUTPUT}"
+          else
+            echo "available=false" >> "${GITHUB_OUTPUT}"
+          fi
+
+      - name: Install UDS CLI ${{ env.UDS_VERSION }}
+        if: steps.dcp-credentials.outputs.available == 'true'
+        timeout-minutes: 5
+        run: python3 scripts/install_ci_tool.py uds
+
+      - name: Log in to GHCR for the private DCP image
+        if: steps.dcp-credentials.outputs.available == 'true'
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
+        with:
+          registry: ghcr.io
+          username: ${{ secrets.DCP_PULL_USERNAME }}
+          password: ${{ secrets.DCP_PULL_TOKEN }}
+
+      - name: Pull and self-smoke the exact DCP image
+        if: steps.dcp-credentials.outputs.available == 'true'
+        env:
+          DCP_IMAGE: ghcr.io/szl-holdings/szl-defensive-control-plane@sha256:01f1fa2d3a4eb3cffb873f7393b64050df77f4383fa9d219163fa0be0bd6dce6
+        run: |
+          set -euo pipefail
+          docker pull "${DCP_IMAGE}"
+          EVENT_KEY=$(openssl rand -hex 32)
+          EVIDENCE_KEY=$(openssl rand -hex 32)
+          container=$(docker run -d --rm \
+            --name "dcp-ci-smoke-${GITHUB_RUN_ID}" \
+            --network none \
+            --read-only \
+            --tmpfs /tmp:rw,noexec,nosuid,nodev,size=16m \
+            -e DCP_EVENT_ROOT_KEY_HEX="${EVENT_KEY}" \
+            -e DCP_EVIDENCE_KEY_HEX="${EVIDENCE_KEY}" \
+            -e DCP_TRUSTED_HOSTS=localhost \
+            "${DCP_IMAGE}" \
+            serve --db /tmp/control-plane.sqlite3 --mode cluster-readonly \
+            --host 0.0.0.0 --port 8080)
+          unset EVENT_KEY EVIDENCE_KEY
+          trap 'docker rm -f "${container}" >/dev/null 2>&1 || true' EXIT
+          for attempt in $(seq 1 30); do
+            if docker exec -i "${container}" python - <<'PY'
+          import json
+          import urllib.request
+
+          for path in ("/livez", "/readyz", "/api/build-info", "/api/lanes"):
+              request = urllib.request.Request("http://127.0.0.1:8080" + path, headers={"Host": "localhost"})
+              with urllib.request.urlopen(request, timeout=2) as response:
+                  assert response.status == 200
+                  payload = json.load(response)
+                  if path == "/readyz":
+                      assert payload["productionReady"] is False
+                      assert payload["externalConnectors"] == "UNAVAILABLE"
+                  if path == "/api/build-info":
+                      assert payload["version"] == "0.4.0"
+                      assert payload["sourceRevision"] == "cbb7bddf0b584987830617e68725e36e9ed27434"
+                      assert payload["deploymentVerified"] is False
+                  if path == "/api/lanes":
+                      assert payload["productionOperational"] is False
+          PY
+            then
+              break
+            fi
+            test "${attempt}" -lt 30
+            sleep 1
+          done
+          docker rm -f "${container}" >/dev/null
+          trap - EXIT
+
+      - name: Record unavailable private-image proof
+        if: steps.dcp-credentials.outputs.available != 'true'
+        run: |
+          echo "::notice title=private DCP proof unavailable::No dedicated read-only DCP package credential"
+          echo "::notice::was available to this event. Immutable image pull, container self-smoke, and"
+          echo "::notice::full Zarf build are UNAVAILABLE here; public manifest, lint, receipt, Helm,"
+          echo "::notice::and cluster-structure gates continue. Forks never receive the credential."
+
+      # ─── Cluster-independent deploy-SHAPE proof ──────────────────────────────
+      # A real Zarf build vendors the private immutable DCP image, so this runs
+      # only with the dedicated read-only package credential. Its absence is
+      # reported as UNAVAILABLE rather than converted into a false green proof.
+      - name: Deploy-shape proof — build the fleet Zarf package
+        if: steps.dcp-credentials.outputs.available == 'true'
+        run: |
+          set -euo pipefail
+          uds zarf package create . --confirm --no-color --log-level warn \
+            --output /tmp/fleet-pkg
+          PKG=$(find /tmp/fleet-pkg -maxdepth 1 -type f \
+            -name 'zarf-package-szl-fleet-overlay-*.tar.zst' -print -quit)
+          test -n "$PKG" || { echo "::error::fleet Zarf package was not produced"; exit 1; }
+          echo "  ✅  built deployable artifact: $(basename "$PKG") ($(du -h "$PKG" | cut -f1))"
+          uds zarf package inspect definition "$PKG" >/dev/null \
+            && echo "  ✅  package definition inspects clean"
+
+      - name: Log out of the private registry session
+        if: always() && steps.dcp-credentials.outputs.available == 'true'
+        run: docker logout ghcr.io
+
+  # Combined gate preserves public/private failure isolation in the maintained repository.
+  k3d-smoke:
+    name: k3d Smoke — public structural cluster
+    runs-on: ubuntu-22.04
+    needs: [preflight, public-smoke, private-dcp-proof]
+    if: always()
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: .
+    steps:
+      - name: Require all smoke jobs to succeed
+        env:
+          PREFLIGHT_RESULT: ${{ needs.preflight.result }}
+          PUBLIC_RESULT: ${{ needs.public-smoke.result }}
+          PRIVATE_RESULT: ${{ needs.private-dcp-proof.result }}
+        run: |
+          set -euo pipefail
+          for result in "${PREFLIGHT_RESULT}" "${PUBLIC_RESULT}" "${PRIVATE_RESULT}"; do
+            if [ "${result}" != "success" ]; then
+              echo "::error::A required smoke job did not succeed: ${result}"
+              exit 1
+            fi
+          done
+          echo "All required smoke jobs succeeded; unavailable fork private proof remains explicitly labeled."
+
+  # ───────────────────────────────────────────────────────────────────────────
+  # Job 3: manifest-lint — yaml lint on all config files
+  # ───────────────────────────────────────────────────────────────────────────
+  manifest-lint:
+    name: Manifest lint
+    runs-on: ubuntu-22.04
+    timeout-minutes: 15
+    needs: preflight
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install yamllint
+        run: pip install yamllint
+
+      - name: Lint YAML files
+        run: |
+          yamllint -d '{extends: relaxed, rules: {line-length: {max: 200}}}' \
+            configs/ uds-packages/ receipts/ zarf.yaml uds-bundle.yaml tasks.yaml
+
+      - name: Set up Helm for manifest rendering
+        uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
+        with:
+          version: v3.19.2
+
+      - name: Helm template dry-run
+        run: |
+          helm template szl-fleet-overlay ./chart \
+            --debug --dry-run > /dev/null
+          echo "✅  Helm template OK"

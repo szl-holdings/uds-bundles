@@ -1,0 +1,151 @@
+name: Fleet overlay source contracts
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'fleet-overlay/**'
+      - '.github/workflows/fleet-overlay-*.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'fleet-overlay/**'
+      - '.github/workflows/fleet-overlay-*.yml'
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fleet-overlay-source-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+    working-directory: fleet-overlay
+
+jobs:
+  contracts:
+    name: Fleet source contracts
+    runs-on: ubuntu-22.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install verified Python dependency
+        timeout-minutes: 3
+        run: |
+          dependency_path="$RUNNER_TEMP/fleet-source-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}.python"
+          mkdir -m 700 "$dependency_path"
+          python3 -m pip --isolated --disable-pip-version-check install \
+            --require-hashes --only-binary=:all: --no-deps --no-compile \
+            --target "$dependency_path" -r scripts/requirements-ci-network.txt
+          PYTHONPATH="$dependency_path" python3 -c \
+            'import pathlib, sys, yaml; assert yaml.__version__ == "6.0.3"; assert pathlib.Path(yaml.__file__).resolve().is_relative_to(pathlib.Path(sys.argv[1]).resolve())' \
+            "$dependency_path"
+          printf 'PYTHONPATH=%s\n' "$dependency_path" >> "$GITHUB_ENV"
+
+      - name: Set up Helm for real Package rendering
+        uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
+        with:
+          version: v3.19.2
+
+      - name: Run source and failure-injection contracts
+        run: python3 -B -m unittest discover -s tests -v
+
+      - name: Verify deterministic source checksums
+        run: python3 scripts/source_checksums.py check
+
+      - name: Lint all Helm environments
+        run: |
+          helm lint ./chart
+          for values in dev staging prod; do
+            helm lint ./chart -f "chart/values/${values}.yaml"
+          done
+
+      - name: Verify doctrine-pin.yaml contains correct values
+        run: |
+          set -euo pipefail
+          PIN=$(grep 'pin:' receipts/doctrine-pin.yaml | awk '{print $2}' | tr -d '"')
+          VERSION=$(grep 'version:' receipts/doctrine-pin.yaml | head -1 | awk '{print $2}' | tr -d '"')
+          KERNEL=$(grep 'kernelCommit:' receipts/doctrine-pin.yaml | awk '{print $2}' | tr -d '"')
+          echo "Doctrine version: ${VERSION}"
+          echo "Pin: ${PIN}"
+          echo "Kernel: ${KERNEL}"
+          [ "${VERSION}" = "v11" ] || { echo "FAIL: wrong doctrine version ${VERSION}"; exit 1; }
+          [ "${PIN}" = "749/14/163" ] || { echo "FAIL: wrong pin ${PIN}"; exit 1; }
+          [ "${KERNEL}" = "c7c0ba17" ] || { echo "FAIL: wrong kernel commit ${KERNEL}"; exit 1; }
+          echo "Doctrine pin OK"
+
+      - name: Verify no forbidden framework references in chart and config YAML
+        run: |
+          set -euo pipefail
+          # Scope: chart/ and configs/ only.
+          # receipts/doctrine-pin.yaml is the compliance record that MUST list these as excluded.
+          # ci.yml itself uses these as search terms and is not a workload manifest.
+          # Docs (SECURITY.md, CONTRIBUTING.md, SZL_FLEET_OVERLAY_DESIGN.md) describe exclusions.
+          FAIL=0
+          DIRS="chart configs"
+          for term in IronBank FedRAMP CMMC SWFT MissionOwner; do
+            HITS=$(grep -rl "${term}" ${DIRS} --include="*.yaml" --include="*.yml" 2>/dev/null || true)
+            if [ -n "${HITS}" ]; then
+              echo "FAIL: forbidden term '${term}' found in workload manifests:"
+              echo "${HITS}"
+              FAIL=1
+            fi
+          done
+          [ "${FAIL}" -eq 0 ] || exit 1
+
+      - name: Verify immutable Defensive Control Plane image contract
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import re
+          import yaml
+          from pathlib import Path
+
+          documents = list(yaml.safe_load_all(
+              Path("configs/workloads/defensive-control-plane.yaml").read_text(encoding="utf-8")
+          ))
+          deployments = [doc for doc in documents if doc and doc.get("kind") == "Deployment"]
+          assert len(deployments) == 1, f"expected one DCP Deployment, got {len(deployments)}"
+          image = deployments[0]["spec"]["template"]["spec"]["containers"][0]["image"]
+          pattern = r"^ghcr\.io/szl-holdings/szl-defensive-control-plane@sha256:[0-9a-f]{64}$"
+          assert re.fullmatch(pattern, image), f"DCP image is not canonical and digest-only: {image}"
+          assert image.endswith("@sha256:01f1fa2d3a4eb3cffb873f7393b64050df77f4383fa9d219163fa0be0bd6dce6")
+          print(f"Immutable DCP image: {image}")
+          PY
+
+      - name: Verify DCP version and digest synchronization
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import yaml
+          from pathlib import Path
+
+          expected_version = "0.4.0"
+          expected_revision = "cbb7bddf0b584987830617e68725e36e9ed27434"
+          expected_digest = "sha256:01f1fa2d3a4eb3cffb873f7393b64050df77f4383fa9d219163fa0be0bd6dce6"
+          values = yaml.safe_load(Path("chart/values.yaml").read_text(encoding="utf-8"))
+          app = values["apps"]["defensiveControlPlane"]
+          assert app["image"]["version"] == expected_version
+          assert app["image"]["sourceRevision"] == expected_revision
+          assert app["image"]["digest"] == expected_digest
+          zarf = yaml.safe_load(Path("zarf.yaml").read_text(encoding="utf-8"))
+          constants = {item["name"]: item["value"] for item in zarf["constants"]}
+          assert constants["DCP_VERSION"] == expected_version
+          assert constants["DCP_SOURCE_REVISION"] == expected_revision
+          assert constants["DCP_IMAGE_DIGEST"] == expected_digest
+          component = next(item for item in zarf["components"] if item["name"] == "szl-defensive-control-plane-workload")
+          assert component["images"] == [f"ghcr.io/szl-holdings/szl-defensive-control-plane@{expected_digest}"]
+          receipt = yaml.safe_load(Path("receipts/doctrine-pin.yaml").read_text(encoding="utf-8"))
+          image = receipt["spec"]["images"][0]
+          assert image["version"] == expected_version
+          assert image["sourceRevision"] == expected_revision
+          assert image["subject"].endswith("@" + expected_digest)
+          print("DCP identity is synchronized across chart, Zarf, and receipt")
+          PY

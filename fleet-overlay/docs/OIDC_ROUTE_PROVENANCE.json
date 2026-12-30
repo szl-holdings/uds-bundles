@@ -1,0 +1,67 @@
+{
+  "scope": "Offline source route correction; no live TLS, discovery, application login or production acceptance",
+  "core_source_revision": "ab4d223e98de265643110d5703d326f41275fccf",
+  "core_base_package": {
+    "repository": "ghcr.io/defenseunicorns/packages/uds/core-base",
+    "platform": "amd64",
+    "manifest_digest": "sha256:f78774b9c0a793c525ad627c963608e91c47d2149a08e5326309f6d1bcacb19b",
+    "signed_metadata": false,
+    "whole_package_source_equivalence": "unverified"
+  },
+  "tenant_component": {
+    "digest": "sha256:b4a10dbcf0fbb57c67a467c339895422ec06222c77bf5a16b0d81fe06985bd8e",
+    "size_bytes": 348160
+  },
+  "gateway_chart": {
+    "name": "gateway",
+    "version": "1.29.2",
+    "sha256": "ffc96ca4be81a5ca9fc0c26c15d7386d797499b49920e07d5c2fefaf10d39cd8"
+  },
+  "packaged_values": {
+    "path": "src/istio/values/base-gateway.yaml",
+    "git_blob": "c0ba43ca9ec40235301fdfa1e4d34bf42ebdee5d",
+    "matches_audited_source": true
+  },
+  "actual_helm_render": {
+    "service": {
+      "namespace": "istio-tenant-gateway",
+      "name": "tenant-ingressgateway",
+      "https_port": {
+        "name": "https",
+        "port": 443,
+        "protocol": "TCP",
+        "targetPort": 443
+      },
+      "selector": {
+        "app": "tenant-ingressgateway",
+        "istio": "tenant-ingressgateway"
+      }
+    },
+    "pod_selector": {
+      "app.kubernetes.io/name": "tenant-ingressgateway"
+    },
+    "pod_labels_match": true
+  },
+  "core_source_blobs": {
+    "package_validator": "3574fb9fc5e391abd589fc43b800d56618018066",
+    "network_generator": "4f06b28922c235cb3022417c857c7f46d08bbdff",
+    "oidc_service_blob": "6b3a32ee4dc239a099ecd47d7ef139dd3fc82abf",
+    "oidc_package_blob": "f273e8d801dd5b4130b467c7114c3e2de8d06994"
+  },
+  "tls_override_source": {
+    "packaged_template_blob": "6213c7d5d6b393a71f03d3773cea086a1225fa2a",
+    "uds_cli_revision": "198efd5dd8b523551ba86a1040fc3cb4ad1a8ff1",
+    "uds_remote_fetcher_blob": "f00c21e0e5effe769bffa931e08cb62b7551ab95",
+    "zarf_revision": "b74471f19ddb6e8741a30b625bdcf2639f4d327e",
+    "zarf_package_layout_blob": "85c06078c38c773e56cc84e3bfa83fa57d05cdc5",
+    "signed_upstream_prerequisite": "unresolved",
+    "bounded_cli_probe": "inconclusive timeout; no runtime signature-rejection claim"
+  },
+  "limits": [
+    "No full package or image downloads for this route proof",
+    "No outer TLS values or private key material read, generated or persisted",
+    "No cluster, DNS, host trust or production changes",
+    "No bypass of signature verification",
+    "No live HTTPS, OIDC discovery or login result"
+  ]
+}

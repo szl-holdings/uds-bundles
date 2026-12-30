@@ -1,0 +1,16 @@
+kind: ZarfPackageConfig
+metadata:
+  name: szl-ci-metrics-image
+  version: 0.1.0
+  architecture: amd64
+  description: Pinned metrics image and namespace registry preparation for owned disposable CI
+components:
+  - name: metrics-image
+    required: true
+    images:
+      - registry.k8s.io/metrics-server/metrics-server:v0.8.1@sha256:6231fb0a1ffab76c92ab880f51a0d11b290f688373647bcedff85af025dfd8a9
+    manifests:
+      - name: metrics-image-marker
+        namespace: metrics-server
+        files:
+          - marker.yaml

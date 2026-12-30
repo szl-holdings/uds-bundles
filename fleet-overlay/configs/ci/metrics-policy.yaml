@@ -1,0 +1,44 @@
+# Copyright 2024-2026 Defense Unicorns
+# SPDX-License-Identifier: AGPL-3.0-or-later OR LicenseRef-Defense-Unicorns-Commercial
+# Derived from UDS Core ab4d223e98de265643110d5703d326f41275fccf
+# src/metrics-server/chart/templates/{uds-package.yaml,peerauthentication/metrics-api.yaml}
+# The optional ServiceMonitor is deliberately omitted. Application TLS remains verified.
+apiVersion: uds.dev/v1alpha1
+kind: Package
+metadata:
+  name: metrics-server
+  namespace: metrics-server
+spec:
+  network:
+    serviceMesh:
+      mode: ambient
+    allow:
+      - direction: Egress
+        selector:
+          app.kubernetes.io/name: metrics-server
+        remoteGenerated: Anywhere
+        port: 10250
+      - direction: Egress
+        selector:
+          app.kubernetes.io/name: metrics-server
+        remoteGenerated: KubeAPI
+      - direction: Ingress
+        selector:
+          app.kubernetes.io/name: metrics-server
+        remoteGenerated: Anywhere
+        port: 10250
+---
+apiVersion: security.istio.io/v1
+kind: PeerAuthentication
+metadata:
+  name: metrics-server-api-exception
+  namespace: metrics-server
+spec:
+  mtls:
+    mode: STRICT
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: metrics-server
+  portLevelMtls:
+    "10250":
+      mode: PERMISSIVE

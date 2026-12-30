@@ -1,0 +1,43 @@
+{
+  "scope": "Pinned Kubernetes API source proof; no live HPA body readback",
+  "sources": [
+    {
+      "path": "pkg/registry/autoscaling/horizontalpodautoscaler/strategy.go",
+      "ref": "v1.35.4",
+      "blob_sha": "eaaaf747addd0c219f421b8c93f6458597a4ff95",
+      "url": "https://github.com/kubernetes/kubernetes/blob/v1.35.4/pkg/registry/autoscaling/horizontalpodautoscaler/strategy.go"
+    },
+    {
+      "path": "pkg/controller/podautoscaler/horizontal.go",
+      "ref": "v1.35.4",
+      "blob_sha": "def3366018347f6af6a704231ba394fd792f61d5",
+      "url": "https://github.com/kubernetes/kubernetes/blob/v1.35.4/pkg/controller/podautoscaler/horizontal.go"
+    },
+    {
+      "path": "staging/src/k8s.io/apiserver/pkg/registry/rest/meta.go",
+      "ref": "v1.35.4",
+      "blob_sha": "47f7f83b7b4366a2590ebc4dbffd1800adf4cbc7",
+      "url": "https://github.com/kubernetes/kubernetes/blob/v1.35.4/staging/src/k8s.io/apiserver/pkg/registry/rest/meta.go"
+    },
+    {
+      "path": "staging/src/k8s.io/apimachinery/pkg/apis/meta/v1/types.go",
+      "ref": "v1.35.4",
+      "blob_sha": "9970e877d096d54a38a31a60e2799fac820a7718",
+      "url": "https://github.com/kubernetes/kubernetes/blob/v1.35.4/staging/src/k8s.io/apimachinery/pkg/apis/meta/v1/types.go"
+    },
+    {
+      "path": "staging/src/k8s.io/api/core/v1/types.go",
+      "ref": "v1.35.4",
+      "blob_sha": "705c82083cc506b27891ae19c5c35cba3610373b",
+      "url": "https://github.com/kubernetes/kubernetes/blob/v1.35.4/staging/src/k8s.io/api/core/v1/types.go"
+    }
+  ],
+  "findings": [
+    "HPA strategy does not set generation on create/update",
+    "Generic system metadata initializer sets creationTimestamp and UID only",
+    "ObjectMeta generation uses omitempty",
+    "HPA controller does not set observedGeneration",
+    "DaemonEndpoint Port intentionally uses uppercase JSON key; current access is correct"
+  ],
+  "hosted_location_limit": "Four sanitized KeyError failures do not identify their exact thrown field. Independent generation-absent negative control proves a concrete verifier defect."
+}

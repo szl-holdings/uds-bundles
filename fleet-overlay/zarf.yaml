@@ -137,9 +137,9 @@ components:
 
   - name: szl-doctrine-receipts
     required: true
-    description: "Doctrine pin and deterministic checksum manifest; outer Zarf package is signed in CI"
+    description: "Client-side source receipts; production release signing requires separate reviewed qualification"
     files:
       - source: receipts/checksums.txt
-        target: /var/szl/receipts/checksums.txt
+        target: ./fleet-source-receipts/checksums.txt
       - source: receipts/doctrine-pin.yaml
-        target: /var/szl/receipts/doctrine-pin.yaml
+        target: ./fleet-source-receipts/doctrine-pin.yaml

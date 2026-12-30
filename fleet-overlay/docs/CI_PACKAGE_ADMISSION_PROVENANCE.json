@@ -1,0 +1,67 @@
+{
+  "upstream_commit": "ab4d223e98de265643110d5703d326f41275fccf",
+  "core_base_reference": "oci://ghcr.io/defenseunicorns/packages/uds/core-base@sha256:f78774b9c0a793c525ad627c963608e91c47d2149a08e5326309f6d1bcacb19b",
+  "component": {
+    "name": "uds-crds",
+    "digest": "sha256:e2ec98ccdfdf9f493f8b5b4fd9f15dfbb4fba0de9ef32bb883097e762b49a906",
+    "bytes": 11776
+  },
+  "chart": {
+    "name": "uds-cluster-crds",
+    "version": "0.2.0",
+    "bytes": 8888,
+    "sha256": "6765c4b425ff0bf1575abff55fee8db0f975166863ae694959b98c0542b48e38"
+  },
+  "crd": {
+    "path": "docs/third-party/uds-core/packages.uds.dev.yaml",
+    "bytes": 62809,
+    "sha256": "6d24598cae1ce097909094e0f7ba94a3724dfde24e4db4a63b5bc04bba2149aa",
+    "git_blob": "56667f5496dc15f24c72a6390a66248293ed2155",
+    "upstream_path": "src/pepr/uds-cluster-crds/templates/packages.uds.dev.yaml",
+    "packaged_bytes_match_upstream_blob": true
+  },
+  "defaulting_algorithm": {
+    "repository": "kubernetes/kubernetes",
+    "ref": "v1.35.4",
+    "path": "staging/src/k8s.io/apiextensions-apiserver/pkg/apiserver/schema/defaulting/algorithm.go",
+    "git_blob": "8d6f55fb03367bdd7710bc71b7f72ae80c741e09"
+  },
+  "explicit_sso_fields": {
+    "protocolMappers": [],
+    "enabled": true,
+    "alwaysDisplayInConsole": false,
+    "serviceAccountsEnabled": false,
+    "publicClient": false
+  },
+  "ready_contract": {
+    "crd_fields": [
+      "status.phase",
+      "status.observedGeneration",
+      "status.conditions"
+    ],
+    "controller_path": "src/pepr/operator/reconcilers/package-reconciler.ts",
+    "controller_blob": "2184f874befc21eb10728eefb0ee2960cef4098a",
+    "helper_path": "src/pepr/operator/reconcilers/index.ts",
+    "helper_blob": "ef72346a3faeaffa080f24a3d70fad81be17ebc9",
+    "behavior": "Successful reconciliation patches phase Ready, observedGeneration equal to metadata.generation and one Ready condition with status True."
+  },
+  "validation": {
+    "model": "Offline structural defaulting model; not API-server execution or unknown-field pruning",
+    "variants": 42,
+    "sso_clients": 35,
+    "published_baseline_strict_bind_rejections": 35,
+    "single_field_partial_fix_rejections": 175,
+    "independent_test_methods": 7,
+    "seconds": 2.131,
+    "independent_scope": "Actual published baseline plus current source; external review fixture",
+    "portable_repository_test_methods": 7,
+    "portable_isolated_seconds": 2.3,
+    "portable_scope": "No Git history or network; reconstructs only the verified historical omissions",
+    "result": "pass"
+  },
+  "limits": [
+    "The hosted admitted body was withheld; the exact differing live field was not observed.",
+    "Packaged CRD content identity is proven; complete authenticated controller image-to-source equivalence is not asserted.",
+    "No API-server, cluster mutation, generated Secret read, OIDC/login or production qualification was performed."
+  ]
+}

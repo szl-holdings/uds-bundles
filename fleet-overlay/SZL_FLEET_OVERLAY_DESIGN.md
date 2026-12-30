@@ -92,6 +92,11 @@ szl-fleet-overlay/
 
 ### 4.1 Generic Package CR Template
 
+The OIDC rule selects the tenant gateway on TCP 443, matching the immutable
+Core package's rendered HTTPS target port. The configured issuer stays HTTPS.
+[The network contract](docs/PACKAGE_NETWORK_CONTRACT.md) distinguishes this
+source route correction from the still-unqualified live TLS and discovery path.
+
 ```yaml
 # configs/packages/package-<app>.yaml
 apiVersion: uds.dev/v1alpha1
@@ -114,14 +119,14 @@ spec:
         selector:
           app: szl-<app>
     allow:
-      # Egress to Keycloak for token introspection
+      # Egress to the HTTPS issuer through the tenant gateway
       - direction: Egress
-        description: "Keycloak OIDC endpoint"
-        remoteNamespace: keycloak
+        description: "HTTPS OIDC issuer via tenant gateway"
+        remoteNamespace: istio-tenant-gateway
         remoteSelector:
-          app.kubernetes.io/name: keycloak
-        port: 8443
-        remoteProtocol: TLS
+          app.kubernetes.io/name: tenant-ingressgateway
+        port: 443
+        remoteProtocol: TCP
       # Egress to peat-mesh for CRDT sync
       - direction: Egress
         description: "Peat mesh QUIC sync"
@@ -143,6 +148,11 @@ spec:
       webOrigins:
         - "https://<app>.uds.dev"
       standardFlowEnabled: true
+      protocolMappers: []
+      enabled: true
+      alwaysDisplayInConsole: false
+      serviceAccountsEnabled: false
+      publicClient: false
       enableAuthserviceSelector:
         app: szl-<app>
       groups:
@@ -150,9 +160,9 @@ spec:
           - /szl-operators
       secretConfig:
         name: szl-<app>-oidc-secret
-        template: |
-          OIDC_CLIENT_ID: "{{ .clientId }}"
-          OIDC_CLIENT_SECRET: "{{ .secret }}"
+        template:
+          OIDC_CLIENT_ID: "clientField(clientId)"
+          OIDC_CLIENT_SECRET: "clientField(secret)"
           OIDC_ISSUER: "https://sso.uds.dev/realms/uds"
   monitor:
     - description: "szl-<app> metrics"
@@ -431,12 +441,12 @@ spec:
           app: szl-{{ .name }}
     allow:
       - direction: Egress
-        description: "Keycloak OIDC"
-        remoteNamespace: keycloak
+        description: "HTTPS OIDC issuer via tenant gateway"
+        remoteNamespace: istio-tenant-gateway
         remoteSelector:
-          app.kubernetes.io/name: keycloak
-        port: 8443
-        remoteProtocol: TLS
+          app.kubernetes.io/name: tenant-ingressgateway
+        port: 443
+        remoteProtocol: TCP
       {{- if .app.peatEnabled }}
       - direction: Egress
         description: "Peat mesh QUIC"
@@ -458,6 +468,11 @@ spec:
       webOrigins:
         - "https://{{ .name }}.{{ .global.domain }}"
       standardFlowEnabled: true
+      protocolMappers: []
+      enabled: true
+      alwaysDisplayInConsole: false
+      serviceAccountsEnabled: false
+      publicClient: false
       enableAuthserviceSelector:
         app: szl-{{ .name }}
       groups:
@@ -465,9 +480,9 @@ spec:
           - {{ .global.ssoGroup }}
       secretConfig:
         name: szl-{{ .name }}-oidc-secret
-        template: |
-          OIDC_CLIENT_ID: "{{ "{{" }} .clientId {{ "}}" }}"
-          OIDC_CLIENT_SECRET: "{{ "{{" }} .secret {{ "}}" }}"
+        template:
+          OIDC_CLIENT_ID: "clientField(clientId)"
+          OIDC_CLIENT_SECRET: "clientField(secret)"
           OIDC_ISSUER: "https://sso.{{ .global.domain }}/realms/uds"
   monitor:
     - description: "szl-{{ .name }} metrics"
@@ -636,9 +651,17 @@ Phase                     Command
 7. Verify source manifest python3 scripts/source_checksums.py check
 ```
 
-Before step 5, apply `configs/namespaces.yaml` and provision the two distinct
-64-hex DCP keys described in `README.md`. The five flagship Package CRs register
-pre-existing workloads; this overlay does not claim to deploy those five images.
+Before step 5, create the declared namespaces and provision the two distinct
+64-hex DCP keys described in `README.md`. Full Fleet Zarf deployment performs
+normal Zarf registry initialization for these namespaces. The direct Helm/manual
+Package path on a Zarf-enabled cluster requires that initialization first; plain
+namespace creation is insufficient for operator-created waypoint Pods. Fresh
+disposable clusters should use the [owned local demo](docs/LOCAL_DEMO_OWNERSHIP.md)
+and its [namespace prerequisite](docs/CI_NAMESPACE_PREREQUISITES.md), which is
+limited to fresh owned CI/demo allocations rather than production or existing
+clusters. The guarded `local_tasks` bootstrap followed by full Fleet deployment
+keeps its existing sequence. The five flagship Package CRs register pre-existing
+workloads; this overlay does not claim to deploy those five images.
 
 ---
 

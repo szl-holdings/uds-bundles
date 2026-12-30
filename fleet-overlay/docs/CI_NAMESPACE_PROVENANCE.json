@@ -1,0 +1,348 @@
+{
+  "schema": "szl.ci-namespace-provenance/v1",
+  "scope": "Owned disposable CI/local demo only; not a production release",
+  "trigger": {
+    "repository": "szl-holdings/uds-bundles",
+    "pr": 139,
+    "head": "3e5600db1be2f54814c5ace756685cb69916fed6",
+    "tree": "cb04e467ae9e0c99357095180ffd14e3fdeb20d2",
+    "run": 52691568324,
+    "job": 163069444669,
+    "observed": "Five UID-bound WAYPOINT_TIMEOUT categories; DCP Ready; owned cleanup succeeded. Underlying Pod reason unobserved."
+  },
+  "sources": [
+    {
+      "repository": "defenseunicorns/uds-core",
+      "ref": "ab4d223e98de265643110d5703d326f41275fccf",
+      "path": "src/pepr/operator/controllers/istio/ambient-waypoint.ts",
+      "git_blob": "d75ceb31867493c6f6b2f3fe48b96613df5bbdee",
+      "url": "https://github.com/defenseunicorns/uds-core/blob/ab4d223e98de265643110d5703d326f41275fccf/src/pepr/operator/controllers/istio/ambient-waypoint.ts"
+    },
+    {
+      "repository": "defenseunicorns/uds-core",
+      "ref": "ab4d223e98de265643110d5703d326f41275fccf",
+      "path": "src/pepr/operator/controllers/utils.ts",
+      "git_blob": "20eff8164a25ca7bd7149bfea0ee410800c96c1c",
+      "url": "https://github.com/defenseunicorns/uds-core/blob/ab4d223e98de265643110d5703d326f41275fccf/src/pepr/operator/controllers/utils.ts"
+    },
+    {
+      "repository": "istio/istio",
+      "ref": "0c774325b938c4dbda4ea4ad4fb6156e80a12de8",
+      "path": "manifests/charts/istio-control/istio-discovery/files/waypoint.yaml",
+      "git_blob": "3470c6153cd3bdc36efbd75af682b97aff9bafce",
+      "url": "https://github.com/istio/istio/blob/0c774325b938c4dbda4ea4ad4fb6156e80a12de8/manifests/charts/istio-control/istio-discovery/files/waypoint.yaml"
+    },
+    {
+      "repository": "istio/istio",
+      "ref": "0c774325b938c4dbda4ea4ad4fb6156e80a12de8",
+      "path": "pilot/pkg/config/kube/gateway/deploymentcontroller.go",
+      "git_blob": "30a855d6fcd83ccf787da2d661ea0051297a29bd",
+      "url": "https://github.com/istio/istio/blob/0c774325b938c4dbda4ea4ad4fb6156e80a12de8/pilot/pkg/config/kube/gateway/deploymentcontroller.go"
+    },
+    {
+      "repository": "istio/istio",
+      "ref": "0c774325b938c4dbda4ea4ad4fb6156e80a12de8",
+      "path": "pilot/pkg/features/experimental.go",
+      "git_blob": "305e229675f0ff7cb8522ea090b6b844c7183911",
+      "url": "https://github.com/istio/istio/blob/0c774325b938c4dbda4ea4ad4fb6156e80a12de8/pilot/pkg/features/experimental.go"
+    },
+    {
+      "repository": "kubernetes/kubernetes",
+      "ref": "v1.35.4",
+      "path": "staging/src/k8s.io/client-go/metadata/metadata.go",
+      "git_blob": "2cc7e22adf7944e5a9ddb9935364c6c7b9dace47",
+      "url": "https://github.com/kubernetes/kubernetes/blob/v1.35.4/staging/src/k8s.io/client-go/metadata/metadata.go"
+    },
+    {
+      "repository": "kubernetes/kubernetes",
+      "ref": "v1.35.4",
+      "path": "staging/src/k8s.io/apiserver/pkg/endpoints/handlers/response.go",
+      "git_blob": "f36bb403909d1cfc104291688c9c0ed5111f5d47",
+      "url": "https://github.com/kubernetes/kubernetes/blob/v1.35.4/staging/src/k8s.io/apiserver/pkg/endpoints/handlers/response.go"
+    },
+    {
+      "repository": "zarf-dev/zarf",
+      "commit": "b74471f19ddb6e8741a30b625bdcf2639f4d327e",
+      "path": "src/internal/agent/hooks/pods.go",
+      "git_blob": "11f1c9df5c25d4ec1eac8158ff784e61d913acc8",
+      "sha256": "8a4ad2c8ff252030b8b3e89678550020d01ea5059fdfd7c632e5210ed9df62be",
+      "bytes": 7721,
+      "url": "https://github.com/zarf-dev/zarf/blob/b74471f19ddb6e8741a30b625bdcf2639f4d327e/src/internal/agent/hooks/pods.go"
+    },
+    {
+      "repository": "zarf-dev/zarf",
+      "commit": "b74471f19ddb6e8741a30b625bdcf2639f4d327e",
+      "path": "src/internal/packager/helm/post-render.go",
+      "git_blob": "15cb1ac4e5666a7513a3efdfe1e7301c865fe8e4",
+      "sha256": "0a91616215c0d22012f8eb94adaf0c613b4a2273046f1d3e59c57c85e0152707",
+      "bytes": 16826,
+      "url": "https://github.com/zarf-dev/zarf/blob/b74471f19ddb6e8741a30b625bdcf2639f4d327e/src/internal/packager/helm/post-render.go"
+    },
+    {
+      "repository": "zarf-dev/zarf",
+      "commit": "b74471f19ddb6e8741a30b625bdcf2639f4d327e",
+      "path": "packages/zarf-agent/chart/templates/webhook.yaml",
+      "git_blob": "ed63c1e1497cb60d8374a36f39417b5effbc088d",
+      "sha256": "ba684d0a7ba9982561b0bc0678e795f6229a49bec2b441f6af4c9c8325febc01",
+      "bytes": 9679,
+      "url": "https://github.com/zarf-dev/zarf/blob/b74471f19ddb6e8741a30b625bdcf2639f4d327e/packages/zarf-agent/chart/templates/webhook.yaml"
+    },
+    {
+      "repository": "zarf-dev/zarf",
+      "commit": "b74471f19ddb6e8741a30b625bdcf2639f4d327e",
+      "path": "src/internal/agent/start.go",
+      "git_blob": "e6b88d3f60c4de3f1aabadea7a28737dc8cc0822",
+      "sha256": "037f260cc4d3d6d0408fad6f31f223f409dcf6eff21f76544b5cb2938ccf4bd0",
+      "bytes": 3824,
+      "url": "https://github.com/zarf-dev/zarf/blob/b74471f19ddb6e8741a30b625bdcf2639f4d327e/src/internal/agent/start.go"
+    },
+    {
+      "repository": "defenseunicorns/uds-core",
+      "commit": "ab4d223e98de265643110d5703d326f41275fccf",
+      "path": "src/pepr/operator/controllers/istio/namespace.ts",
+      "git_blob": "a251657ec90f185b64ef660c3f87f0e5d582260e",
+      "sha256": "f782082b53552195f8c80552bddeb8bbf2f339ed0ee8706ed5ae182fcb4c4216",
+      "bytes": 13748,
+      "url": "https://github.com/defenseunicorns/uds-core/blob/ab4d223e98de265643110d5703d326f41275fccf/src/pepr/operator/controllers/istio/namespace.ts"
+    },
+    {
+      "repository": "defenseunicorns/uds-core",
+      "commit": "ab4d223e98de265643110d5703d326f41275fccf",
+      "path": "src/pepr/operator/index.ts",
+      "git_blob": "4d8cee12996498448d6e80e74d7f70fa4e677e48",
+      "sha256": "b442e1d4e8cc99917abc746318f25cde02acc41e098783cc41e43dce0e5d6de0",
+      "bytes": 5764,
+      "url": "https://github.com/defenseunicorns/uds-core/blob/ab4d223e98de265643110d5703d326f41275fccf/src/pepr/operator/index.ts"
+    },
+    {
+      "repository": "defenseunicorns/uds-core",
+      "commit": "ab4d223e98de265643110d5703d326f41275fccf",
+      "path": "src/pepr/patches/index.ts",
+      "git_blob": "d7356d9dcd08f6fc0be2b408494b526523a5f275",
+      "sha256": "0376e0c12a8dd448767431e6afe95624b8fd50aeaae012c2105ed2fa32dcd9ce",
+      "bytes": 304,
+      "url": "https://github.com/defenseunicorns/uds-core/blob/ab4d223e98de265643110d5703d326f41275fccf/src/pepr/patches/index.ts"
+    },
+    {
+      "repository": "zarf-dev/zarf",
+      "ref": "b74471f19ddb6e8741a30b625bdcf2639f4d327e",
+      "path": "src/pkg/cluster/secrets.go",
+      "git_blob": "957f040d6e715dec042b212c86d57f01508036e5",
+      "url": "https://github.com/zarf-dev/zarf/blob/b74471f19ddb6e8741a30b625bdcf2639f4d327e/src/pkg/cluster/secrets.go"
+    },
+    {
+      "repository": "zarf-dev/zarf",
+      "ref": "b74471f19ddb6e8741a30b625bdcf2639f4d327e",
+      "path": "src/internal/packager/helm/common.go",
+      "git_blob": "e5e9b97bbf4fb6668e5316251dfd3d19e3647173",
+      "url": "https://github.com/zarf-dev/zarf/blob/b74471f19ddb6e8741a30b625bdcf2639f4d327e/src/internal/packager/helm/common.go"
+    },
+    {
+      "repository": "zarf-dev/zarf",
+      "ref": "b74471f19ddb6e8741a30b625bdcf2639f4d327e",
+      "path": "src/pkg/cluster/zarf.go",
+      "git_blob": "0a82b9e977ef2c334e029e72f2fc4e2ed41ed2da",
+      "url": "https://github.com/zarf-dev/zarf/blob/b74471f19ddb6e8741a30b625bdcf2639f4d327e/src/pkg/cluster/zarf.go"
+    },
+    {
+      "repository": "zarf-dev/zarf",
+      "ref": "b74471f19ddb6e8741a30b625bdcf2639f4d327e",
+      "path": "src/pkg/state/state.go",
+      "git_blob": "6bacbb4f397879d80c61ae18c52b5f0ecdd0a590",
+      "url": "https://github.com/zarf-dev/zarf/blob/b74471f19ddb6e8741a30b625bdcf2639f4d327e/src/pkg/state/state.go"
+    }
+  ],
+  "packaged_interface": {
+    "manifest_digest": "sha256:f78774b9c0a793c525ad627c963608e91c47d2149a08e5326309f6d1bcacb19b",
+    "component_layer": {
+      "mediaType": "application/vnd.zarf.layer.v1.blob",
+      "digest": "sha256:97b7b8c846d6cd8c5230b980a6d9d04a757b51d9c9c80b6066866b16892ee4cd",
+      "size": 158208,
+      "annotations": {
+        "org.opencontainers.image.title": "components/istio-controlplane.tar"
+      }
+    },
+    "layer_verified": true,
+    "cluster_effects": false,
+    "full_package_or_images_downloaded": false,
+    "private_key_values_read_or_persisted": false,
+    "member_names": [
+      "istio-controlplane/charts/base-1.29.2.tgz",
+      "istio-controlplane/charts/cni-1.29.2.tgz",
+      "istio-controlplane/charts/istiod-1.29.2.tgz",
+      "istio-controlplane/charts/uds-global-istio-config-0.1.0.tgz",
+      "istio-controlplane/charts/ztunnel-1.29.2.tgz",
+      "istio-controlplane/values/cni-1.29.2-0",
+      "istio-controlplane/values/cni-1.29.2-1",
+      "istio-controlplane/values/istiod-1.29.2-0",
+      "istio-controlplane/values/istiod-1.29.2-1",
+      "istio-controlplane/values/uds-global-istio-config-0.1.0-0",
+      "istio-controlplane/values/ztunnel-1.29.2-0",
+      "istio-controlplane/values/ztunnel-1.29.2-1"
+    ],
+    "chart": {
+      "member": "istio-controlplane/charts/istiod-1.29.2.tgz",
+      "bytes": 38537,
+      "sha256": "27a325a48cebad6dbdb0afea485b124b2d3fe618378e98edd5bd9b6805a270e7",
+      "git_blob": "6ba317934d0dddc04ae32ec87f84490885affcb0"
+    },
+    "selected_nonsecret_values": [
+      {
+        "member": "istio-controlplane/values/istiod-1.29.2-0",
+        "bytes": 1989,
+        "sha256": "c56374e4fdeda5f73f6cdeb9b5df882fee55cf0d521376ab0efa8e00c2a4aac7",
+        "git_blob": "3b6cfddf78fc50fdd9997815614ab505c21f6902",
+        "global": {},
+        "pilot_env": {
+          "PILOT_JWT_ENABLE_REMOTE_JWKS": "istiod",
+          "ENABLE_NATIVE_SIDECARS": true
+        },
+        "profile": "ambient"
+      },
+      {
+        "member": "istio-controlplane/values/istiod-1.29.2-1",
+        "bytes": 433,
+        "sha256": "999bcb4e1720fb5e3bc9ae4a5a2f3b7ebc68458d1c25661907b208f5d5beb05b",
+        "git_blob": "ce0a85b184f7ede113b01e848173915a9279e9f2",
+        "global": {
+          "proxy": {
+            "image": "###ZARF_REGISTRY###/istio/proxyv2:1.29.2-distroless"
+          }
+        },
+        "pilot_env": {},
+        "profile": null
+      }
+    ],
+    "waypoint_template": {
+      "member": "istiod/files/waypoint.yaml",
+      "bytes": 14297,
+      "sha256": "0a503988c129fc1889f84f4b89665970ad2d955b761d3c3ea2a305ca44f47d6b",
+      "git_blob": "3470c6153cd3bdc36efbd75af682b97aff9bafce",
+      "matches_pinned_istio_template": true,
+      "zarf_agent_override_present": false,
+      "gateway_uid_owner_reference": true,
+      "gateway_name_label_present": true,
+      "global_pull_secrets_supported": true
+    },
+    "chart_default_root_keys": [
+      "_internal_defaults_do_not_set"
+    ],
+    "chart_nonsecret_defaults": {
+      "global": {
+        "hub": "docker.io/istio",
+        "tag": "1.29.2",
+        "imagePullSecrets": [],
+        "imagePullPolicy": "",
+        "proxy": {
+          "image": "proxyv2",
+          "autoInject": "enabled",
+          "clusterDomain": "cluster.local",
+          "componentLogLevel": "misc:error",
+          "excludeInboundPorts": "",
+          "includeInboundPorts": "*",
+          "includeIPRanges": "*",
+          "excludeIPRanges": "",
+          "includeOutboundPorts": "",
+          "excludeOutboundPorts": "",
+          "logLevel": "warning",
+          "outlierLogPath": "",
+          "privileged": false,
+          "seccompProfile": {},
+          "readinessFailureThreshold": 4,
+          "readinessInitialDelaySeconds": 0,
+          "readinessPeriodSeconds": 15,
+          "startupProbe": {
+            "enabled": true,
+            "failureThreshold": 600
+          },
+          "resources": {
+            "requests": {
+              "cpu": "100m",
+              "memory": "128Mi"
+            },
+            "limits": {
+              "cpu": "2000m",
+              "memory": "1024Mi"
+            }
+          },
+          "statusPort": 15020,
+          "tracer": "none"
+        },
+        "waypoint": {
+          "resources": {
+            "requests": {
+              "cpu": "100m",
+              "memory": "128Mi"
+            },
+            "limits": {
+              "cpu": "2",
+              "memory": "1Gi"
+            }
+          },
+          "affinity": {},
+          "topologySpreadConstraints": [],
+          "nodeSelector": {},
+          "tolerations": []
+        }
+      },
+      "pilot_env": {},
+      "profile": null
+    }
+  },
+  "offline_package": {
+    "uds_sha256": "ad12917d1bfda029a8db2dace1bb873df6fa331f74b7f1f9edb13db4066e0834",
+    "create_exit": 0,
+    "create_seconds": 0.322,
+    "archive_sha256": "72abac540c48be2b2390e1187d99d0c9e832bfbd4496a580882920c38ef27916",
+    "archive_bytes": 787,
+    "component_layer_sha256": "362c62d09d833c314546a30bd46d6df49c99b34061e0a9f5db27b54b9a947005",
+    "exact_six_marker_namespaces": [
+      "szl-a11oy",
+      "szl-sentra",
+      "szl-amaru",
+      "szl-rosie",
+      "szl-killinchu",
+      "szl-defensive-control-plane"
+    ],
+    "no_images_or_actions": true,
+    "no_default_namespace_resource": true,
+    "namespace_declarations_unchanged": true,
+    "release_name": "zarf-b600176a71f00c24db135b007f2cd5a71edfc7df",
+    "state_secret_name": "zarf-package-szl-ci-namespaces",
+    "cluster_effects": false,
+    "signed": false,
+    "scope": "Local disposable prerequisite package only, not a signed production release",
+    "source_sha256": "56fbb535745e9d9f08efb91103e67f915f26b1d77e65d37552b4482a36cd5934",
+    "markers_sha256": "c4bad682147f7c037b2e268865ac3e62de89258eab206b578f87fa2dca431c10"
+  },
+  "metadata_contract": {
+    "get_accept": "application/json;as=PartialObjectMetadata;g=meta.k8s.io;v=v1",
+    "list_accept": "application/json;as=PartialObjectMetadataList;g=meta.k8s.io;v=v1",
+    "full_object_fallback": false,
+    "server_projection_source": "Kubernetes v1.35.4 client-go metadata.go Get/List plus apiserver response.go asPartialObjectMetadata/List",
+    "persisted_fields": [
+      "fixed name",
+      "fixed namespace",
+      "uid",
+      "app.kubernetes.io/managed-by",
+      "fixed Helm owner/name/status/version labels"
+    ],
+    "annotations_persisted": false,
+    "secret_type_or_data_validated": false,
+    "existing_metrics_helper_transport_unchanged": true
+  },
+  "ownership_graph": {
+    "package_gateway": "Core getOwnerRef binds Package apiVersion/kind/name/uid without controller:true; namespace and exact derived Gateway name must match.",
+    "gateway_deployment": "Packaged waypoint template binds Gateway apiVersion/kind/name/uid; no controller:true in that reference.",
+    "pod_selection": "Core uses istio.io/gateway-name. Its Gateway label propagates through Istio infrastructure labels by default; the template also adds gateway.networking.k8s.io/gateway-name.",
+    "healthy_predicate": "At least one selected Pod is Running and all recorded containerStatuses are ready; API errors count unhealthy. No readiness predicate changed."
+  },
+  "source_conclusion": "Direct namespace creation omitted normal Zarf namespace registry initialization required for reliable authenticated waypoint image pulls. Core base already declares the proxyv2 image; this patch adds no images.",
+  "limits": [
+    "Missing initialization is demonstrated source behavior, not a proven sole cause of the observed timeout. Cached image behavior can mask missing pull credentials.",
+    "Pinned public source and packaged byte identity do not authenticate whole deployed operator/source equivalence.",
+    "Metadata identity/manager checks do not inspect credential values, Secret type or successful image pulls.",
+    "Actual hosted Linux metadata/proxy, namespace and Package readiness remains required. No live cluster effect performed for offline evidence.",
+    "Existing signing, private/provider, Khipu and production gates remain; external HTTPS/login and workload/Peat operation remain unqualified."
+  ]
+}
