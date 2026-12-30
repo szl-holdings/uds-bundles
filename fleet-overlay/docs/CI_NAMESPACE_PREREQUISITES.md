@@ -39,6 +39,22 @@ only fixed identity and manager fields, plus fixed Helm release labels. It drops
 all annotations, including possible last-applied content. Unsupported metadata
 negotiation, malformed/oversized responses and identity changes fail closed.
 
+The pinned Kubernetes 1.35.4 metadata-list transform creates a new nil item
+slice for an empty list. Both its ordinary and streaming JSON encoders can emit
+`items: null`. The helper requires an explicit `items` field and accepts only
+`null` or `[]` as empty, with complete, strictly typed pagination metadata.
+Missing items, nonempty lists, wrong types, continuation tokens and nonzero
+remaining counts still fail. The earlier published helper accepted only `[]`;
+an offline source-derived fixture reproduces that incompatibility. It is not a
+captured API response and does not establish which predicate failed in the
+earlier hosted run.
+
+Install and verification failures now emit one fixed, allowlisted phase label,
+such as `install-helm-absence` or `verify-registry`. Nested operations retain the
+innermost recorded phase. Exception types, guards, deadlines and acceptance
+predicates remain unchanged; exception messages, command output, API bodies,
+credentials and dynamic object fields are never included in these diagnostics.
+
 Registry and package state UIDs and the expected Zarf manager are bound, as is
 the exact deployed Helm v1 state. PartialObjectMetadata does **not** expose Secret
 type or credential data, so this helper makes no assertion about either or about
@@ -63,3 +79,5 @@ application workloads, Peat operation and production readiness remain separate.
 
 Exact public source, packaged-layer and offline package-creation bindings are
 recorded in `CI_NAMESPACE_PROVENANCE.json`.
+The empty-list compatibility proof and its limits are in
+`CI_NAMESPACE_COMPATIBILITY_PROVENANCE.json`.

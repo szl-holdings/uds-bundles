@@ -1,0 +1,269 @@
+{
+  "schema": "szl.ci-namespace-compatibility-provenance/v1",
+  "trigger": {
+    "repository": "szl-holdings/uds-bundles",
+    "pr": 139,
+    "head": "e0e580ab7236163ba6aae5ebd3a78d19fe824d23",
+    "tree": "4f58af0728bb6dae52f9ebe195e1511115375f77",
+    "run": 52697584683,
+    "job": 163089100593,
+    "observed": "Core and metrics passed; namespace prerequisite failed after18seconds with a generic refusal; Package/Peat skipped; owned cleanup passed. The failing live predicate was not emitted."
+  },
+  "primary_kubernetes_sources": [
+    {
+      "repository": "kubernetes/kubernetes",
+      "ref": "v1.35.4",
+      "path": "staging/src/k8s.io/apiserver/pkg/endpoints/handlers/response.go",
+      "sha": "f36bb403909d1cfc104291688c9c0ed5111f5d47",
+      "sha256": "eebecec3d55b9a4d0e0724cc4d23fced2cc5bd9e41ff225a3698d25da5265694",
+      "bytes": 17189,
+      "url": "https://github.com/kubernetes/kubernetes/blob/v1.35.4/staging/src/k8s.io/apiserver/pkg/endpoints/handlers/response.go"
+    },
+    {
+      "repository": "kubernetes/kubernetes",
+      "ref": "v1.35.4",
+      "path": "staging/src/k8s.io/apimachinery/pkg/apis/meta/v1/types.go",
+      "sha": "9970e877d096d54a38a31a60e2799fac820a7718",
+      "sha256": "110ef0b67dda6c349a5c8abae421360ba0aa15702f2f0e04d320bfb2687785f2",
+      "bytes": 84162,
+      "url": "https://github.com/kubernetes/kubernetes/blob/v1.35.4/staging/src/k8s.io/apimachinery/pkg/apis/meta/v1/types.go"
+    },
+    {
+      "repository": "kubernetes/kubernetes",
+      "ref": "v1.35.4",
+      "path": "staging/src/k8s.io/apimachinery/pkg/runtime/serializer/json/json.go",
+      "sha": "24f66a10174b04d6fcdde30d5155b829ae63daec",
+      "sha256": "0eddddedfa1e4ae226a13713b6d6b83163e09bff8ebb6e741bf3b7b2128173bb",
+      "bytes": 12641,
+      "url": "https://github.com/kubernetes/kubernetes/blob/v1.35.4/staging/src/k8s.io/apimachinery/pkg/runtime/serializer/json/json.go"
+    },
+    {
+      "repository": "kubernetes/kubernetes",
+      "ref": "v1.35.4",
+      "path": "staging/src/k8s.io/apimachinery/pkg/runtime/serializer/json/collections.go",
+      "sha": "075163ddd81e3d12dff33098d70ff7d31780a9d4",
+      "sha256": "e334efb6285c66bd0987ba88cf735d94f2b045cf6449f312c5e910259d7a7a99",
+      "bytes": 6044,
+      "url": "https://github.com/kubernetes/kubernetes/blob/v1.35.4/staging/src/k8s.io/apimachinery/pkg/runtime/serializer/json/collections.go"
+    },
+    {
+      "repository": "kubernetes/kubernetes",
+      "ref": "v1.35.4",
+      "path": "staging/src/k8s.io/apimachinery/pkg/api/meta/help.go",
+      "sha": "468afd0e9ee09a1e4505a2b26b31f29e24ffefd2",
+      "sha256": "802eb33413586697cc15c98a978aa7dac15649d648c273f753f84022eb7a3f6a",
+      "bytes": 10113,
+      "url": "https://github.com/kubernetes/kubernetes/blob/v1.35.4/staging/src/k8s.io/apimachinery/pkg/api/meta/help.go"
+    }
+  ],
+  "source_chain": [
+    "response.go normalizes the original list before conversion, then asPartialObjectMetadataList constructs a new zero-valued metadata list and appends only for actual objects. Zero objects leave the NEW Items slice nil.",
+    "metav1/types.go declares Items with json:items and no omitempty, so ordinary encoding/json serializes the nil slice explicitly as null.",
+    "The streaming JSON branch also preserves nil: meta.ExtractList returns nil for a nil Items slice, and collections.go encodeItemsObjectSlice explicitly serializes nil as null.",
+    "The helper requests PartialObjectMetadataList directly; no full Secret representation or fallback is required to accept the pinned empty wire form."
+  ],
+  "offline_controls": [
+    {
+      "helper": "published",
+      "helper_sha256": "f7795e8ddab21a02022a440097b96cd649361485c9c8b1d9dae6d4412c29f107",
+      "items": null,
+      "outcome": "rejected",
+      "receipt": null
+    },
+    {
+      "helper": "published",
+      "helper_sha256": "f7795e8ddab21a02022a440097b96cd649361485c9c8b1d9dae6d4412c29f107",
+      "items": [],
+      "outcome": "accepted",
+      "receipt": {
+        "helm_state_absent": true
+      }
+    },
+    {
+      "helper": "candidate",
+      "helper_sha256": "0f391f0c03ed249212bd3d514ecad41944ec8794f509cb44a15d34f05366a1a4",
+      "items": null,
+      "outcome": "accepted",
+      "receipt": {
+        "helm_state_absent": true
+      }
+    },
+    {
+      "helper": "candidate",
+      "helper_sha256": "0f391f0c03ed249212bd3d514ecad41944ec8794f509cb44a15d34f05366a1a4",
+      "items": [],
+      "outcome": "accepted",
+      "receipt": {
+        "helm_state_absent": true
+      }
+    }
+  ],
+  "fixture": {
+    "path": "tests/fixtures/namespace-empty-metadata-list-v1.35.4.json",
+    "sha256": "f6a93fb0ffeb964beb1f87d35eedbdffbc15aa23d03970fe218e751793b66d0f",
+    "scope": "Source-derived synthetic fixture, not a captured Kubernetes response. Actual frozen/candidate Python parser executed; Kubernetes server and Go compiler were not executed."
+  },
+  "repair": {
+    "accepted_empty_items": [
+      "explicit null",
+      "explicit empty array"
+    ],
+    "rejected": [
+      "missing items",
+      "nonempty array",
+      "other JSON types",
+      "wrong representation",
+      "extra top-level data",
+      "malformed pagination types",
+      "nonempty continuation",
+      "nonzero remaining count"
+    ],
+    "existing_metadata_only_accept_header_unchanged": true,
+    "full_object_fallback": false,
+    "ownership_and_readiness_relaxed": false
+  },
+  "fixed_diagnostics": {
+    "scope": "Install/verify allowlisted phase labels only; same original exception object/type, guards, deadlines, effect order and acceptance predicates. No exception messages, command/provider/API bodies or dynamic object fields output.",
+    "phase_count": 25,
+    "phases": [
+      "install-build",
+      "install-credential-absence",
+      "install-deploy",
+      "install-helm-absence",
+      "install-helm-readback",
+      "install-marker-absence",
+      "install-marker-readback",
+      "install-metadata-session",
+      "install-namespace-absence",
+      "install-namespace-create",
+      "install-predeploy",
+      "install-prepare",
+      "install-receipt",
+      "install-registry-readback",
+      "install-state-absence",
+      "install-state-readback",
+      "verify-artifact",
+      "verify-final-guard",
+      "verify-helm",
+      "verify-markers",
+      "verify-metadata-session",
+      "verify-namespaces",
+      "verify-prepare",
+      "verify-registry",
+      "verify-state"
+    ]
+  },
+  "zarf_helm_contract_review": {
+    "source_bindings": [
+      {
+        "repository": "zarf-dev/zarf",
+        "ref": "b74471f19ddb6e8741a30b625bdcf2639f4d327e",
+        "path": "src/internal/packager/helm/common.go",
+        "sha": "e5e9b97bbf4fb6668e5316251dfd3d19e3647173",
+        "sha256": "14838f30069f7a515f3839cf4148a323c6ac69cf631d907999b265752f10a739",
+        "bytes": 5242
+      },
+      {
+        "repository": "zarf-dev/zarf",
+        "ref": "b74471f19ddb6e8741a30b625bdcf2639f4d327e",
+        "path": "src/internal/packager/helm/chart.go",
+        "sha": "9e50533990a7868a2f7c8a9b3da23c2c886a463d",
+        "sha256": "cef50e0f6d1b283b7091d4e0208c50fcb58bb82cf45e5ab7d7896e82fde7db14",
+        "bytes": 19163
+      },
+      {
+        "repository": "zarf-dev/zarf",
+        "ref": "b74471f19ddb6e8741a30b625bdcf2639f4d327e",
+        "path": "go.mod",
+        "sha": "1d85c142551b4a4af7846ef66a3243e5d1d67221",
+        "sha256": "17473f496f72b08cd91bb159e13604bc20a7ddc98e40e0aa85c5c16755c306b1",
+        "bytes": 35270
+      },
+      {
+        "repository": "helm/helm",
+        "ref": "v4.2.0",
+        "path": "pkg/storage/driver/secrets.go",
+        "sha": "5e12684df5cf6534fcc1913d098dad1ae26f8679",
+        "sha256": "ed3bb6c2564fd6667bee184a0d577e0a6cc757c1ba83cebc8901483203b77af5",
+        "bytes": 8464
+      },
+      {
+        "repository": "helm/helm",
+        "ref": "v4.2.0",
+        "path": "pkg/storage/storage.go",
+        "sha": "d5d2ea31771aa24019d533d54f8328a9e89c3fc3",
+        "sha256": "b27a2524aef2015ea1be64a4e9d0eaae529129013e3f7fe2ce377d3ba2d3270c",
+        "bytes": 11227
+      },
+      {
+        "repository": "helm/helm",
+        "ref": "v4.2.0",
+        "path": "pkg/action/action.go",
+        "sha": "8c18881445e8c583f6cfbe64ca7fe92a45d9aaf5",
+        "sha256": "3659c54bd010d6d130787c2d850e8a2d58550922eccc0de9d1909fb00e8fcfaa",
+        "bytes": 25224
+      },
+      {
+        "repository": "helm/helm",
+        "ref": "v4.2.0",
+        "path": "pkg/action/install.go",
+        "sha": "580b8a0cbeca503ca2f8a9eb54336810379464e1",
+        "sha256": "777aaa77ec340c9a5af255acb0a762bb6804ac0c997f19b1cca979351b34d289",
+        "bytes": 31241
+      },
+      {
+        "repository": "zarf-dev/zarf",
+        "ref": "b74471f19ddb6e8741a30b625bdcf2639f4d327e",
+        "path": "src/pkg/cluster/secrets.go",
+        "sha": "957f040d6e715dec042b212c86d57f01508036e5",
+        "sha256": "044a036db0231d54d1784af163ee65220c36b4288b7ac0a6edae15182169d126",
+        "bytes": 9997
+      },
+      {
+        "repository": "zarf-dev/zarf",
+        "ref": "b74471f19ddb6e8741a30b625bdcf2639f4d327e",
+        "path": "src/pkg/cluster/zarf.go",
+        "sha": "0a82b9e977ef2c334e029e72f2fc4e2ed41ed2da",
+        "sha256": "357dd23fad8fa378e8dd0bba436ea9bf4a1dff2cdde1e5b298f54a94d9d721b7",
+        "bytes": 10845
+      },
+      {
+        "repository": "zarf-dev/zarf",
+        "ref": "b74471f19ddb6e8741a30b625bdcf2639f4d327e",
+        "path": "src/pkg/state/state.go",
+        "sha": "6bacbb4f397879d80c61ae18c52b5f0ecdd0a590",
+        "sha256": "e3b0123dcae944495929bf28ade07efd44fc9ba0d249efd593ca2dec7f041a45",
+        "bytes": 26808
+      }
+    ],
+    "expected_release": "zarf-b600176a71f00c24db135b007f2cd5a71edfc7df",
+    "expected_namespace": "szl-a11oy",
+    "expected_helm_state_name": "sh.helm.release.v1.zarf-b600176a71f00c24db135b007f2cd5a71edfc7df.v1",
+    "expected_helm_labels": {
+      "owner": "helm",
+      "name": "zarf-b600176a71f00c24db135b007f2cd5a71edfc7df",
+      "status": "deployed",
+      "version": "1"
+    },
+    "findings": [
+      "Pinned Zarf v0.77.0 depends on Helm v4.2.0 directly.",
+      "Raw manifest release name and namespace match the helper exactly; manifest namespace propagates to action configuration and install client.",
+      "Helm empty driver selects Secret storage; first revision1 and the four checked labels match the helper contract.",
+      "Independently blob-verified Zarf registry/package state producers both use lowercase managed-by=zarf.",
+      "No mismatch found in these source contracts; this does not establish the actual e0 namespace failure predicate."
+    ],
+    "scope": "Read-only source proof; no live Secret bodies or cluster effects."
+  },
+  "test_only_refactor": {
+    "scope": "CodeQL nested-context-manager clarity; moves the same raising proxy body into an immediately invoked named callable. Baseline assertions already executed in hosted Linux.",
+    "reviewed_file_sha256_before_additional_null_transport_case": "3328e0ebd16dd64a3e9ee960f10e401073f732604cfa02ed4ffeea983f845a53",
+    "inlined_callable_matches_published_baseline_ast": true,
+    "all_post_context_pid_reaping_cleanup_and_guard_assertions_preserved": true
+  },
+  "limits": [
+    "This compatibility mismatch does not prove which predicate failed in the earlier hosted run.",
+    "No live Kubernetes request, Secret read, workflow retry or deployment was performed for this repair.",
+    "Pinned source evidence does not authenticate the entire packaged artifact or establish production readiness.",
+    "Hosted Linux must run real Unix-socket/process tests and the disposable namespace prerequisite; Package/waypoint, external TLS/login, workloads and production remain separately gated."
+  ]
+}

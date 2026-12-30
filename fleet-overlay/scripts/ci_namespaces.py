@@ -37,6 +37,49 @@ SECRET_PATHS = frozenset(['/api/v1/namespaces/zarf/secrets/' + STATE,
                          for secret in ('private-registry', 'private-git-server')])
 require = ownership.require
 
+NAMESPACE_ERRORS = (ownership.OwnershipError, OSError, ValueError, KeyError, TypeError, RecursionError,
+                    subprocess.TimeoutExpired, http.client.HTTPException, yaml.YAMLError)
+PHASES = frozenset({
+    'install-build',
+    'install-credential-absence',
+    'install-deploy',
+    'install-helm-absence',
+    'install-helm-readback',
+    'install-marker-absence',
+    'install-marker-readback',
+    'install-metadata-session',
+    'install-namespace-absence',
+    'install-namespace-create',
+    'install-predeploy',
+    'install-prepare',
+    'install-receipt',
+    'install-registry-readback',
+    'install-state-absence',
+    'install-state-readback',
+    'verify-artifact',
+    'verify-final-guard',
+    'verify-helm',
+    'verify-markers',
+    'verify-metadata-session',
+    'verify-namespaces',
+    'verify-prepare',
+    'verify-registry',
+    'verify-state',
+})
+
+
+@contextlib.contextmanager
+def phase(label: str):
+    """Attach only a fixed phase label; preserve exception types and fail-stop behavior."""
+    require(type(label) is str and label in PHASES, 'Unknown namespace prerequisite phase')
+    try:
+        yield
+    except NAMESPACE_ERRORS as error:
+        previous = getattr(error, '_namespace_phase', None)
+        if type(previous) is not str or previous not in PHASES:
+            error._namespace_phase = label
+        raise
+
 
 def remaining(deadline: float, cap: float = 30) -> float:
     value = deadline - time.monotonic()
@@ -190,7 +233,7 @@ def metadata_request(endpoint: Path, namespace: str, name: str, optional: bool =
         if listing:
             meta = value.get('metadata',{})
             require(value.get('apiVersion') == 'meta.k8s.io/v1' and value.get('kind') == 'PartialObjectMetadataList'
-                    and set(value) <= {'apiVersion','kind','metadata','items'} and value.get('items') == []
+                    and set(value) <= {'apiVersion','kind','metadata','items'} and 'items' in value and (value['items'] is None or value['items'] == [])
                     and isinstance(meta,dict) and ('continue' not in meta or type(meta['continue']) is str and meta['continue'] == '')
                     and ('remainingItemCount' not in meta or type(meta['remainingItemCount']) is int and meta['remainingItemCount'] == 0),
                     'Existing or unqualified namespace Helm state')
@@ -255,104 +298,129 @@ def verify_artifacts(directory: Path, record: dict) -> None:
 
 def install() -> None:
     deadline = time.monotonic() + 300
-    namespaces, package, markers = sources()
-    directory, receipt = paths()
-    guard(deadline)
-    directory.mkdir(mode=0o700)
-    source_sha = ownership.digest(NAMESPACE_SOURCE.read_bytes())
-    ownership.exclusive_json(directory / 'started.json', {'namespace_source_sha256':source_sha})
-    uds = verified_uds()
-    source = directory / 'package'
-    source.mkdir(mode=0o700)
-    for name in ('cache','tmp'):
-        (source / name).mkdir(mode=0o700)
-    (source / 'zarf.yaml').write_text(yaml.safe_dump(package, sort_keys=False))
-    (source / 'markers.yaml').write_text(yaml.safe_dump_all(markers, sort_keys=False))
-    artifact_sources = {name:ownership.digest(regular(source / name, 65536)) for name in ('zarf.yaml','markers.yaml')}
-    # Offline definition-only creation: no images, actions, secrets, signing bypass or connected mode.
-    command(deadline, uds, 'zarf','package','create',str(source),'--confirm','--output',str(source),
-            '--zarf-cache',str(source/'cache'),'--tmpdir',str(source/'tmp'),'--log-level','warn',cap=60)
-    archive = source / f'zarf-package-{PACKAGE}-amd64-0.1.0.tar.zst'
-    archive_sha = ownership.digest(regular(archive, 4*1024*1024))
-    records = []
-    with metadata_proxy(deadline, directory) as endpoint:
-        require(secret_metadata(deadline, endpoint, 'zarf', STATE, True) is None,
-                'Existing namespace prerequisite package state')
-        for namespace in namespaces:
-            name = namespace['metadata']['name']
-            require(not kubectl(deadline,'get','namespace',name,'--ignore-not-found','-o','json').strip(),
-                    'Existing Fleet namespace cannot be adopted')
-        # Create exclusively so a raced existing namespace is rejected by the API.
-        for namespace in namespaces:
-            name = namespace['metadata']['name']
-            document = directory / f'{name}.json'
-            ownership.exclusive_json(document, namespace)
-            value = strict_json(kubectl(deadline,'create','-f',str(document),'-o','json'))
-            record = namespace_record(value, name)
-            ownership.exclusive_json(directory / f'{name}.created.json', record)
-            records.append(record)
-        stable_namespaces(deadline, records)
-        for name in NAMES:
-            for secret in ('private-registry','private-git-server'):
-                require(secret_metadata(deadline, endpoint, name, secret, True) is None,
-                        'Existing Fleet namespace credentials cannot be adopted')
-        for name in NAMES:
-            secret_metadata(deadline, endpoint, name, '@helm')
-        for name in NAMES:
-            require(not kubectl(deadline,'get','configmap',PACKAGE,'-n',name,'--ignore-not-found','-o','json').strip(),
-                    'Existing namespace marker cannot be adopted')
-        require(secret_metadata(deadline, endpoint, 'zarf', STATE, True) is None,
-                'Namespace prerequisite package state appeared before deployment')
-        sources()
-        require(source_sha == ownership.digest(NAMESPACE_SOURCE.read_bytes())
-                and all(ownership.digest(regular(source/name,65536)) == value for name,value in artifact_sources.items())
-                and ownership.digest(regular(archive,4*1024*1024)) == archive_sha
-                and verified_uds() == uds, 'Namespace prerequisite source or artifact changed')
-        stable_namespaces(deadline, records)
+    with phase('install-prepare'):
+        namespaces, package, markers = sources()
+        directory, receipt = paths()
         guard(deadline)
-        try:
-            command(deadline, uds,'zarf','package','deploy',str(archive),'--confirm','--log-level','warn',cap=180)
-        finally:
-            guard(deadline)
-        stable_namespaces(deadline, records)
-        credentials = []
-        for name in NAMES:
-            value = secret_metadata(deadline, endpoint, name, 'private-registry')
-            require(value['managed_by'] == 'zarf', 'Namespace registry metadata is not Zarf managed')
-            credentials.append(value)
-        state = secret_metadata(deadline, endpoint, 'zarf', STATE)
-        require(state['managed_by'] == 'zarf', 'Namespace package state is not Zarf managed')
-        helm_state = secret_metadata(deadline, endpoint, NAMES[0], HELM_STATE)
-        require(helm_state['helm_labels'] == {'owner':'helm','name':RELEASE,'status':'deployed','version':'1'},
-                'Namespace Helm release state differs')
-    marker_records = [marker_record(deadline, marker) for marker in markers]
-    guard(deadline)
-    ownership.exclusive_json(receipt, {'version':1,'namespace_source_sha256':source_sha,'archive_sha256':archive_sha,
-        'artifact_sources':artifact_sources,'namespaces':records,'registry_metadata':credentials,
-        'package_metadata':state,'helm_metadata':helm_state,'markers':marker_records})
-    guard(deadline)
+        directory.mkdir(mode=0o700)
+        source_sha = ownership.digest(NAMESPACE_SOURCE.read_bytes())
+        ownership.exclusive_json(directory / 'started.json', {'namespace_source_sha256':source_sha})
+        uds = verified_uds()
+        source = directory / 'package'
+        source.mkdir(mode=0o700)
+        for name in ('cache','tmp'):
+            (source / name).mkdir(mode=0o700)
+        (source / 'zarf.yaml').write_text(yaml.safe_dump(package, sort_keys=False))
+        (source / 'markers.yaml').write_text(yaml.safe_dump_all(markers, sort_keys=False))
+        artifact_sources = {name:ownership.digest(regular(source / name, 65536)) for name in ('zarf.yaml','markers.yaml')}
+    # Offline definition-only creation: no images, actions, secrets, signing bypass or connected mode.
+    with phase('install-build'):
+        command(deadline, uds, 'zarf','package','create',str(source),'--confirm','--output',str(source),
+                '--zarf-cache',str(source/'cache'),'--tmpdir',str(source/'tmp'),'--log-level','warn',cap=60)
+        archive = source / f'zarf-package-{PACKAGE}-amd64-0.1.0.tar.zst'
+        archive_sha = ownership.digest(regular(archive, 4*1024*1024))
+    records = []
+    with phase('install-metadata-session'):
+        with metadata_proxy(deadline, directory) as endpoint:
+            with phase('install-state-absence'):
+                require(secret_metadata(deadline, endpoint, 'zarf', STATE, True) is None,
+                        'Existing namespace prerequisite package state')
+            with phase('install-namespace-absence'):
+                for namespace in namespaces:
+                    name = namespace['metadata']['name']
+                    require(not kubectl(deadline,'get','namespace',name,'--ignore-not-found','-o','json').strip(),
+                            'Existing Fleet namespace cannot be adopted')
+            # Create exclusively so a raced existing namespace is rejected by the API.
+            with phase('install-namespace-create'):
+                for namespace in namespaces:
+                    name = namespace['metadata']['name']
+                    document = directory / f'{name}.json'
+                    ownership.exclusive_json(document, namespace)
+                    value = strict_json(kubectl(deadline,'create','-f',str(document),'-o','json'))
+                    record = namespace_record(value, name)
+                    ownership.exclusive_json(directory / f'{name}.created.json', record)
+                    records.append(record)
+                stable_namespaces(deadline, records)
+            with phase('install-credential-absence'):
+                for name in NAMES:
+                    for secret in ('private-registry','private-git-server'):
+                        require(secret_metadata(deadline, endpoint, name, secret, True) is None,
+                                'Existing Fleet namespace credentials cannot be adopted')
+            with phase('install-helm-absence'):
+                for name in NAMES:
+                    secret_metadata(deadline, endpoint, name, '@helm')
+            with phase('install-marker-absence'):
+                for name in NAMES:
+                    require(not kubectl(deadline,'get','configmap',PACKAGE,'-n',name,'--ignore-not-found','-o','json').strip(),
+                            'Existing namespace marker cannot be adopted')
+            with phase('install-predeploy'):
+                require(secret_metadata(deadline, endpoint, 'zarf', STATE, True) is None,
+                        'Namespace prerequisite package state appeared before deployment')
+                sources()
+                require(source_sha == ownership.digest(NAMESPACE_SOURCE.read_bytes())
+                        and all(ownership.digest(regular(source/name,65536)) == value for name,value in artifact_sources.items())
+                        and ownership.digest(regular(archive,4*1024*1024)) == archive_sha
+                        and verified_uds() == uds, 'Namespace prerequisite source or artifact changed')
+                stable_namespaces(deadline, records)
+                guard(deadline)
+            with phase('install-deploy'):
+                try:
+                    command(deadline, uds,'zarf','package','deploy',str(archive),'--confirm','--log-level','warn',cap=180)
+                finally:
+                    guard(deadline)
+            with phase('install-registry-readback'):
+                stable_namespaces(deadline, records)
+                credentials = []
+                for name in NAMES:
+                    value = secret_metadata(deadline, endpoint, name, 'private-registry')
+                    require(value['managed_by'] == 'zarf', 'Namespace registry metadata is not Zarf managed')
+                    credentials.append(value)
+            with phase('install-state-readback'):
+                state = secret_metadata(deadline, endpoint, 'zarf', STATE)
+                require(state['managed_by'] == 'zarf', 'Namespace package state is not Zarf managed')
+            with phase('install-helm-readback'):
+                helm_state = secret_metadata(deadline, endpoint, NAMES[0], HELM_STATE)
+                require(helm_state['helm_labels'] == {'owner':'helm','name':RELEASE,'status':'deployed','version':'1'},
+                        'Namespace Helm release state differs')
+    with phase('install-marker-readback'):
+        marker_records = [marker_record(deadline, marker) for marker in markers]
+    with phase('install-receipt'):
+        guard(deadline)
+        ownership.exclusive_json(receipt, {'version':1,'namespace_source_sha256':source_sha,'archive_sha256':archive_sha,
+            'artifact_sources':artifact_sources,'namespaces':records,'registry_metadata':credentials,
+            'package_metadata':state,'helm_metadata':helm_state,'markers':marker_records})
+        guard(deadline)
     print('Fleet namespaces initialized; registry metadata bound, Pod pulls and Package readiness remain separately required')
 
 
 def verify() -> None:
     deadline = time.monotonic() + 90
-    sources()
-    directory, receipt = paths()
-    info = directory.lstat()
-    require(stat.S_ISDIR(info.st_mode) and info.st_uid == os.getuid() and info.st_mode & 0o077 == 0,
-            'Namespace prerequisite directory identity differs')
-    record = strict_json(regular(receipt,65536))
-    require(record.get('version') == 1 and record.get('namespace_source_sha256') == ownership.digest(NAMESPACE_SOURCE.read_bytes()),
-            'Namespace prerequisite source receipt differs')
-    verify_artifacts(directory, record)
-    stable_namespaces(deadline, record['namespaces'])
-    require([marker_record(deadline, marker) for marker in sources()[2]] == record['markers'], 'Namespace marker replaced')
-    with metadata_proxy(deadline, directory) as endpoint:
-        require(secret_metadata(deadline,endpoint,'zarf',STATE) == record['package_metadata'], 'Namespace package state replaced')
-        require(secret_metadata(deadline,endpoint,NAMES[0],HELM_STATE) == record['helm_metadata'], 'Namespace Helm state replaced')
-        require([secret_metadata(deadline,endpoint,name,'private-registry') for name in NAMES] == record['registry_metadata'],
-                'Namespace registry metadata changed')
-    guard(deadline)
+    with phase('verify-prepare'):
+        sources()
+        directory, receipt = paths()
+        info = directory.lstat()
+        require(stat.S_ISDIR(info.st_mode) and info.st_uid == os.getuid() and info.st_mode & 0o077 == 0,
+                'Namespace prerequisite directory identity differs')
+        record = strict_json(regular(receipt,65536))
+        require(record.get('version') == 1 and record.get('namespace_source_sha256') == ownership.digest(NAMESPACE_SOURCE.read_bytes()),
+                'Namespace prerequisite source receipt differs')
+    with phase('verify-artifact'):
+        verify_artifacts(directory, record)
+    with phase('verify-namespaces'):
+        stable_namespaces(deadline, record['namespaces'])
+    with phase('verify-markers'):
+        require([marker_record(deadline, marker) for marker in sources()[2]] == record['markers'], 'Namespace marker replaced')
+    with phase('verify-metadata-session'):
+        with metadata_proxy(deadline, directory) as endpoint:
+            with phase('verify-state'):
+                require(secret_metadata(deadline,endpoint,'zarf',STATE) == record['package_metadata'], 'Namespace package state replaced')
+            with phase('verify-helm'):
+                require(secret_metadata(deadline,endpoint,NAMES[0],HELM_STATE) == record['helm_metadata'], 'Namespace Helm state replaced')
+            with phase('verify-registry'):
+                require([secret_metadata(deadline,endpoint,name,'private-registry') for name in NAMES] == record['registry_metadata'],
+                        'Namespace registry metadata changed')
+    with phase('verify-final-guard'):
+        guard(deadline)
     print('Owned namespace prerequisite identities remain bound; no credential contents read')
 
 
@@ -365,9 +433,10 @@ def main() -> int:
         require(len(sys.argv) == 2 and sys.argv[1] in ('install','verify'), 'Unknown namespace prerequisite action')
         globals()[sys.argv[1]]()
         return 0
-    except (ownership.OwnershipError, OSError, ValueError, KeyError, TypeError, RecursionError,
-            subprocess.TimeoutExpired, http.client.HTTPException, yaml.YAMLError):
-        print('Namespace prerequisite refused or failed; no readiness success claimed', file=sys.stderr)
+    except NAMESPACE_ERRORS as error:
+        label = getattr(error, '_namespace_phase', None)
+        suffix = f' at phase={label}' if type(label) is str and label in PHASES else ''
+        print(f'Namespace prerequisite refused or failed{suffix}; no readiness success claimed', file=sys.stderr)
         return 1
 
 

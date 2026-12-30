@@ -89,11 +89,13 @@ class NamespaceTransportIndependent(unittest.TestCase):
 
     @unittest.skipUnless(UNIX_SUPPORTED,UNIX_SKIP_REASON)
     def test_actual_collection_uses_supported_list_negotiation_and_bounded_selector(self):
-        body={'apiVersion':'meta.k8s.io/v1','kind':'PartialObjectMetadataList','metadata':{},'items':[]}
-        with serve(body) as (endpoint,calls):result=subject.metadata_request(endpoint,'szl-a11oy','@helm')
-        self.assertEqual(result,{'helm_state_absent':True})
-        self.assertEqual(calls,[{'path':'/api/v1/namespaces/szl-a11oy/secrets?labelSelector=owner%3Dhelm&limit=1',
-            'accept':'application/json;as=PartialObjectMetadataList;g=meta.k8s.io;v=v1','method':'GET'}])
+        for items in (None,[]):
+            body={'apiVersion':'meta.k8s.io/v1','kind':'PartialObjectMetadataList','metadata':{},'items':items}
+            with self.subTest(items=items),serve(body) as (endpoint,calls):
+                result=subject.metadata_request(endpoint,'szl-a11oy','@helm')
+            self.assertEqual(result,{'helm_state_absent':True})
+            self.assertEqual(calls,[{'path':'/api/v1/namespaces/szl-a11oy/secrets?labelSelector=owner%3Dhelm&limit=1',
+                'accept':'application/json;as=PartialObjectMetadataList;g=meta.k8s.io;v=v1','method':'GET'}])
 
     @unittest.skipUnless(UNIX_SUPPORTED,UNIX_SKIP_REASON)
     def test_wrong_full_secret_representation_and_identity_are_rejected_without_fallback(self):
@@ -176,17 +178,19 @@ class NamespaceTransportIndependent(unittest.TestCase):
             binary.chmod(0o755);pids=[];actual=subject.subprocess.Popen
             def start(*args,**kwargs):
                 value=actual(*args,**kwargs);pids.append(value);return value
+            def fail_inside_owned_proxy():
+                with subject.metadata_proxy(time.monotonic()+5,root) as endpoint:
+                    self.assertTrue(endpoint.is_socket());self.assertEqual(endpoint.parent.stat().st_mode&0o777,0o700)
+                    args=json.loads((endpoint.parent/'args.json').read_text());(endpoint.parent/'args.json').unlink()
+                    pattern=next(x.split('=',1)[1] for x in args if x.startswith('--accept-paths='))
+                    for path in subject.SECRET_PATHS:self.assertIsNotNone(re.fullmatch(pattern,path))
+                    for ns in subject.NAMES:self.assertIsNotNone(re.fullmatch(pattern,f'/api/v1/namespaces/{ns}/secrets'))
+                    self.assertIsNone(re.fullmatch(pattern,'/api/v1/namespaces/other/secrets'))
+                    self.assertIsNone(re.fullmatch(pattern,'/api/v1/namespaces/szl-a11oy/secrets/other'))
+                    raise ValueError('synthetic-body-failure')
             with patch.dict(os.environ,{'PATH':str(root)+':'+os.environ['PATH']}),patch.object(subject,'guard') as guard,patch.object(subject.subprocess,'Popen',side_effect=start):
                 with self.assertRaisesRegex(ValueError,'^synthetic-body-failure$'):
-                    with subject.metadata_proxy(time.monotonic()+5,root) as endpoint:
-                        self.assertTrue(endpoint.is_socket());self.assertEqual(endpoint.parent.stat().st_mode&0o777,0o700)
-                        args=json.loads((endpoint.parent/'args.json').read_text());(endpoint.parent/'args.json').unlink()
-                        pattern=next(x.split('=',1)[1] for x in args if x.startswith('--accept-paths='))
-                        for path in subject.SECRET_PATHS:self.assertIsNotNone(re.fullmatch(pattern,path))
-                        for ns in subject.NAMES:self.assertIsNotNone(re.fullmatch(pattern,f'/api/v1/namespaces/{ns}/secrets'))
-                        self.assertIsNone(re.fullmatch(pattern,'/api/v1/namespaces/other/secrets'))
-                        self.assertIsNone(re.fullmatch(pattern,'/api/v1/namespaces/szl-a11oy/secrets/other'))
-                        raise ValueError('synthetic-body-failure')
+                    fail_inside_owned_proxy()
             self.assertEqual(len(pids),1);self.assertIsNotNone(pids[0].returncode)
             with self.assertRaises(ChildProcessError):os.waitpid(pids[0].pid,os.WNOHANG)
             self.assertFalse((root/'metadata').exists());self.assertEqual(guard.call_count,2)
