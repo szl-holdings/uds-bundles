@@ -110,14 +110,18 @@ def bind(expected: dict, current: dict) -> dict:
     require(isinstance(current, dict) and isinstance(current.get("metadata"), dict),
             "Malformed admitted CI resource")
     metadata = current["metadata"]
-    require(current.get("apiVersion") == expected["apiVersion"]
+    checks = (("identity", current.get("apiVersion") == expected["apiVersion"]
             and current.get("kind") == expected["kind"]
             and metadata.get("name") == expected["metadata"]["name"]
-            and metadata.get("namespace") == expected["metadata"]["namespace"]
-            and isinstance(metadata.get("uid"), str) and bool(metadata["uid"])
-            and type(metadata.get("generation")) is int and metadata["generation"] > 0
-            and not metadata.get("deletionTimestamp") and current.get("spec") == expected["spec"],
-            "Created CI resource differs from the submitted identity/spec")
+            and metadata.get("namespace") == expected["metadata"]["namespace"]),
+            ("uid", isinstance(metadata.get("uid"), str) and bool(metadata["uid"])),
+            ("generation", type(metadata.get("generation")) is int and metadata["generation"] > 0),
+            ("deletion", not metadata.get("deletionTimestamp")),
+            ("spec", current.get("spec") == expected["spec"]))
+    # Only fixed local category labels may enter diagnostics, never API values,
+    # object bodies, generated Secret contents or dynamic specification keys.
+    failed = [name for name, matches in checks if not matches]
+    require(not failed, "Created CI resource differs from the submitted identity/spec: " + ",".join(failed))
     return {"apiVersion": current["apiVersion"], "kind": current["kind"],
             "metadata": {key: metadata[key] for key in ("name", "namespace", "uid", "generation")},
             "spec": current["spec"]}

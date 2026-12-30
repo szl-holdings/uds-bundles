@@ -23,7 +23,7 @@ artifacts do not qualify this maintained copy.
 
 UDS Operator packages, Helm chart, and Zarf bundle for five SZL flagship surfaces plus the Defensive Control Plane.
 
-> **Trademark / non-affiliation notice.** SZL Holdings' use of "UDS" references Defense Unicorns' Unified Defense Stack (USPTO Serial 99831122). SZL Holdings is **not affiliated with Defense Unicorns**. SZL contributions to the UDS ecosystem are made through upstream PRs. Upstream **UDS Core** (AGPL-3.0) is used as a **deployment pattern / dependency only — it is not vendored or adopted into this repository**. See https://defenseunicorns.com/uds
+> **Trademark / non-affiliation notice.** SZL Holdings' use of "UDS" references Defense Unicorns' Unified Defense Stack (USPTO Serial 99831122). SZL Holdings is **not affiliated with Defense Unicorns**. SZL contributions to the UDS ecosystem are made through upstream PRs. The **UDS Core** runtime remains an external deployment dependency. A pinned, licensed Package CRD fixture and scoped companion policy are included for validation; their upstream notices and license are retained under `docs/third-party/uds-core/`. See https://defenseunicorns.com/uds
 
 Layers doctrine-pinned, hash-chained modeled receipt fixtures on top of UDS Fleet. The post-merge release workflow separately emits the signed Zarf artifact and DSSE SBOM attestation.
 

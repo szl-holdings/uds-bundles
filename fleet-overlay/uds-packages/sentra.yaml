@@ -71,6 +71,11 @@ spec:
       webOrigins:
         - "https://sentra.uds.dev"
       standardFlowEnabled: true
+      protocolMappers: []
+      enabled: true
+      alwaysDisplayInConsole: false
+      serviceAccountsEnabled: false
+      publicClient: false
       enableAuthserviceSelector:
         app: szl-sentra
       groups:

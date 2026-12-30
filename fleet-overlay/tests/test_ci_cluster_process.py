@@ -1,5 +1,6 @@
 """Real private process-group controls; no Docker or Kubernetes effects."""
 import importlib.util
+import errno
 import json
 import os
 from pathlib import Path
@@ -21,14 +22,14 @@ def running(pid):
     try:
         # A killed orphan may remain a zombie until this host's PID1 reaps it.
         return Path(f"/proc/{pid}/stat").read_text().split(") ", 1)[1].split()[0] != "Z"
-    except FileNotFoundError:
+    except (FileNotFoundError, ProcessLookupError):
         return False
 
 
 def process_start(pid):
     try:
         return Path(f"/proc/{pid}/stat").read_text().split(") ", 1)[1].split()[19]
-    except FileNotFoundError:
+    except (FileNotFoundError, ProcessLookupError):
         return None
 
 
@@ -36,6 +37,24 @@ def stop_fixture(pid, started):
     # A regression may leave our fixture alive. Never target a reused PID.
     if started is not None and process_start(pid) == started and running(pid):
         os.kill(pid, signal.SIGKILL)
+
+
+class ProcessObservationTests(unittest.TestCase):
+    def test_disappearing_process_is_absent_for_enoent_and_esrch(self):
+        for error in (FileNotFoundError(errno.ENOENT, "synthetic exit"),
+                      ProcessLookupError(errno.ESRCH, "synthetic exit")):
+            with self.subTest(errno=error.errno), patch.object(Path, "read_text", side_effect=error):
+                self.assertFalse(running(123))
+                self.assertIsNone(process_start(123))
+
+    def test_permission_and_other_read_errors_are_not_reported_as_exit(self):
+        for error in (PermissionError(errno.EACCES, "synthetic denial"),
+                      OSError(errno.EIO, "synthetic read failure")):
+            for reader in (running, process_start):
+                with self.subTest(errno=error.errno, reader=reader.__name__), \
+                     patch.object(Path, "read_text", side_effect=error), \
+                     self.assertRaises(type(error)):
+                    reader(123)
 
 
 class OwnedProcessTests(unittest.TestCase):

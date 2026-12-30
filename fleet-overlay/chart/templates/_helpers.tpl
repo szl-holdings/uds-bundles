@@ -90,6 +90,11 @@ spec:
       webOrigins:
         - {{ printf "https://%s.%s" .name .global.domain | quote }}
       standardFlowEnabled: true
+      protocolMappers: []
+      enabled: true
+      alwaysDisplayInConsole: false
+      serviceAccountsEnabled: false
+      publicClient: false
       enableAuthserviceSelector:
         app: szl-{{ .name }}
       groups:

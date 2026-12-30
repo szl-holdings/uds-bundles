@@ -148,6 +148,11 @@ spec:
       webOrigins:
         - "https://<app>.uds.dev"
       standardFlowEnabled: true
+      protocolMappers: []
+      enabled: true
+      alwaysDisplayInConsole: false
+      serviceAccountsEnabled: false
+      publicClient: false
       enableAuthserviceSelector:
         app: szl-<app>
       groups:
@@ -463,6 +468,11 @@ spec:
       webOrigins:
         - "https://{{ .name }}.{{ .global.domain }}"
       standardFlowEnabled: true
+      protocolMappers: []
+      enabled: true
+      alwaysDisplayInConsole: false
+      serviceAccountsEnabled: false
+      publicClient: false
       enableAuthserviceSelector:
         app: szl-{{ .name }}
       groups:

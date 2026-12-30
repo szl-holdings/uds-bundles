@@ -12,6 +12,22 @@ type. The Fleet templates retain the intended `OIDC_CLIENT_ID`,
 `OIDC_CLIENT_SECRET` and `OIDC_ISSUER` keys, existing Secret names and client IDs.
 The issuer follows the Helm environment's domain; static manifests use `uds.dev`.
 
+The exact packaged Core 1.5.0 CRD also defaults five omitted SSO fields:
+`protocolMappers: []`, `enabled: true`, `alwaysDisplayInConsole: false`,
+`serviceAccountsEnabled: false` and `publicClient: false`. Fleet declares these
+values explicitly in both static families, the shared Helm template and the two
+design examples. This keeps the submitted specification equal to its admitted
+form without weakening the strict identity/spec, UID, generation or readiness
+checks. Unrelated specification changes remain failures, and the Peat contract
+is unchanged. Failed binding reports only fixed identity, UID, generation,
+deletion or spec categories; API values and object bodies remain withheld.
+
+The first canonical hosted run passed Core and authenticated metrics checks,
+then failed the strict Package identity/spec comparison. The admitted object
+body was not logged. Pinned packaged-CRD default replay proves this omitted-field
+source mismatch; a subsequent exact-head hosted run must establish actual
+Package convergence. This source repair alone is not that runtime evidence.
+
 The regression suite checks both documented static families, `configs/packages/`
 and `uds-packages/` (six Package objects each), and real Helm output for default,
 dev, staging, prod and a custom domain: 12 app static objects and 42 app variants,
