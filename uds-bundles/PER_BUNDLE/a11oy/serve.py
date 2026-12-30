@@ -4,7 +4,8 @@
 # a11oy lean UDS runtime — serves canonical health/identity/mesh-reachability
 # endpoints so the a11oy->amaru->sentra->killinchu->rosie Istio smoke test is REAL.
 # ADDITIVE: mirrors the live HF Space contract; does not replace it.
-import os, json, urllib.request
+import urllib.error
+import urllib.request
 from fastapi import FastAPI
 from fastapi.responses import JSONResponse
 
@@ -38,25 +39,54 @@ def identity():
 def gates():
     return {"gates": ANCHOR_GATES, "strictMode": True, "failClosed": True}
 
+# Fixed peer health endpoints already used by the airgap mesh smoke.
+MESH_TARGETS = {
+    "amaru": "http://amaru.amaru.svc.cluster.local:8080/api/amaru/healthz",
+    "sentra": "http://sentra.sentra.svc.cluster.local:8080/api/sentra/healthz",
+    "killinchu": "http://killinchu.killinchu.svc.cluster.local:8080/killinchu/healthz",
+    "rosie": "http://rosie.rosie.svc.cluster.local:8080/api/rosie/healthz",
+}
+MESH_TIMEOUT_SECONDS = 2
+
+
+def probe_mesh():
+    """Measure every peer on each request; never reuse an earlier green result."""
+    out = {}
+    for name, url in MESH_TARGETS.items():
+        try:
+            with urllib.request.urlopen(url, timeout=MESH_TIMEOUT_SECONDS) as response:
+                out[name] = {"reachable": response.status == 200, "status": response.status}
+        except urllib.error.HTTPError as exc:
+            out[name] = {"reachable": False, "status": exc.code, "error": str(exc)[:80]}
+            exc.close()
+        except Exception as exc:
+            # Timeout, DNS and refusal are failed observations, not missing peers.
+            out[name] = {"reachable": False, "error": str(exc)[:80]}
+    green = bool(MESH_TARGETS) and set(out) == set(MESH_TARGETS) and all(
+        peer.get("reachable") is True and peer.get("status") == 200
+        for peer in out.values()
+    )
+    return {"mesh": out, "all_green": green}
+
+
 @app.get("/api/a11oy/v1/reason")
 def reason():
-    return {"router": "puriq-open-llm", "backends": ["llama", "qwen"], "ready": True}
+    """Readiness of this lean runtime's mesh dependencies, not model inference."""
+    observed = probe_mesh()
+    return JSONResponse(
+        {
+            "router": "puriq-open-llm",
+            "backends": ["llama", "qwen"],
+            "ready": observed["all_green"],
+            "readiness_scope": "mesh_reachability",
+            "backend_readiness": "unverified",
+            **observed,
+        },
+        status_code=200 if observed["all_green"] else 503,
+    )
+
 
 @app.get("/api/a11oy/v1/mesh")
 def mesh():
-    """Reachability probe across the SZL mesh (real HTTP calls inside cluster)."""
-    targets = {
-        "amaru": "http://amaru.amaru.svc.cluster.local:8080/api/amaru/healthz",
-        "sentra": "http://sentra.sentra.svc.cluster.local:8080/api/sentra/healthz",
-        "killinchu": "http://killinchu.killinchu.svc.cluster.local:8080/killinchu/healthz",
-        "rosie": "http://rosie.rosie.svc.cluster.local:8080/api/rosie/healthz",
-    }
-    out = {}
-    for name, url in targets.items():
-        try:
-            with urllib.request.urlopen(url, timeout=2) as r:
-                out[name] = {"reachable": r.status == 200, "status": r.status}
-        except Exception as e:
-            out[name] = {"reachable": False, "error": str(e)[:80]}
-    green = all(v.get("reachable") for v in out.values())
-    return JSONResponse({"mesh": out, "all_green": green})
+    """Diagnostic contract: HTTP 200 means the probe ran; inspect all_green."""
+    return JSONResponse(probe_mesh())
