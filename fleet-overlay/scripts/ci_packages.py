@@ -262,18 +262,46 @@ def packages() -> None:
     print("All six Fleet Packages are Ready at their unchanged current generation; workload, HTTPS and login acceptance remain separate")
 
 
+def crd_inventory(inventory: dict) -> list[dict]:
+    """Validate kubectl's complete generic List, never an arbitrary list-like body."""
+    require(isinstance(inventory, dict) and inventory.get("apiVersion") == "v1"
+            and inventory.get("kind") == "List"
+            and set(inventory) <= {"apiVersion", "kind", "metadata", "items"}
+            and isinstance(inventory.get("items"), list)
+            and isinstance(inventory.get("metadata"), dict), "Malformed CRD discovery result")
+    metadata = inventory["metadata"]
+    require(("resourceVersion" not in metadata or isinstance(metadata["resourceVersion"], str))
+            and ("continue" not in metadata or type(metadata["continue"]) is str and metadata["continue"] == "")
+            and ("remainingItemCount" not in metadata or type(metadata["remainingItemCount"]) is int
+                 and metadata["remainingItemCount"] == 0), "Incomplete or malformed CRD discovery pagination")
+    names, uids = set(), set()
+    for value in inventory["items"]:
+        require(isinstance(value, dict) and value.get("apiVersion") == "apiextensions.k8s.io/v1"
+                and value.get("kind") == "CustomResourceDefinition" and isinstance(value.get("metadata"), dict)
+                and isinstance(value.get("spec"), dict)
+                and isinstance(value["spec"].get("names"), dict), "Malformed discovered CRD")
+        meta, spec = value["metadata"], value["spec"]
+        require(all(isinstance(field, str) and bool(field) for field in (
+                    spec.get("group"), spec["names"].get("kind"), spec["names"].get("plural"),
+                    meta.get("name"), meta.get("uid")))
+                and meta["name"] == spec["names"]["plural"] + "." + spec["group"]
+                and meta.get("namespace", "") == ""
+                and type(meta.get("generation")) is int and meta["generation"] > 0
+                and spec.get("scope") in ("Namespaced", "Cluster"), "Malformed discovered CRD identity")
+        require(meta["name"] not in names and meta["uid"] not in uids, "Duplicate CRD discovery identity")
+        names.add(meta["name"]); uids.add(meta["uid"])
+    return inventory["items"]
+
+
 def peat() -> None:
     deadline = time.monotonic() + BUDGET_SECONDS
     guard(deadline)
     resources = manifests("configs/peat", "PeatNode", "peat.dev/v1alpha1", APPS[:-1])
-    inventory = json.loads(kubectl(deadline, "get", "customresourcedefinitions", "-o", "json"))
-    require(isinstance(inventory, dict) and inventory.get("kind") == "CustomResourceDefinitionList"
-            and isinstance(inventory.get("items"), list), "Malformed CRD discovery result")
+    # kubectl follows every continuation page and propagates collection errors.
+    # command() must succeed before its generic v1/List output is interpreted.
+    inventory = crd_inventory(json.loads(kubectl(deadline, "get", "customresourcedefinitions", "-o", "json")))
     matches = []
-    for value in inventory["items"]:
-        require(isinstance(value, dict) and isinstance(value.get("metadata"), dict)
-                and isinstance(value.get("spec"), dict)
-                and isinstance(value["spec"].get("names"), dict), "Malformed discovered CRD")
+    for value in inventory:
         if (value["metadata"].get("name") == "peatnodes.peat.dev"
                 or (value["spec"].get("group") == "peat.dev"
                     and value["spec"].get("names", {}).get("kind") == "PeatNode")):

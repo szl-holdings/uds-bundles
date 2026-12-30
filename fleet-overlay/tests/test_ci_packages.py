@@ -130,7 +130,7 @@ class PeatClassificationTests(unittest.TestCase):
         def api(deadline,*args,**kw):
             calls.append(args)
             if args[:2]==('get','customresourcedefinitions'):
-                return json.dumps(inventory if inventory is not None else {'kind':'CustomResourceDefinitionList','items':[schema]})
+                return json.dumps(inventory if inventory is not None else {'apiVersion':'v1','kind':'List','metadata':{},'items':[schema]})
             if args[:2]==('get','customresourcedefinition'):return json.dumps(schema)
             if '--ignore-not-found' in args:return ''
             if args[0]=='create':
@@ -141,7 +141,7 @@ class PeatClassificationTests(unittest.TestCase):
         return api,calls
 
     def test_confirmed_missing_crd_is_explicitly_unqualified_without_writes(self):
-        api,calls=self.fake_api({'kind':'CustomResourceDefinitionList','items':[]})
+        api,calls=self.fake_api({'apiVersion':'v1','kind':'List','metadata':{},'items':[]})
         with patch.object(subject,'guard'),patch.object(subject,'kubectl',side_effect=api),patch('sys.stdout',new_callable=io.StringIO) as output:
             subject.peat()
         self.assertIn('UNQUALIFIED',output.getvalue());self.assertIn('absent',output.getvalue())
@@ -163,10 +163,10 @@ class PeatClassificationTests(unittest.TestCase):
     def test_unserved_unestablished_ambiguous_and_malformed_crds_fail(self):
         unserved=crd();unserved['spec']['versions'][0]['served']=False
         pending=crd();pending['status']['conditions'][0]['status']='False'
-        for inventory in [{}, {'kind':'CustomResourceDefinitionList','items':{}},
-                          {'kind':'CustomResourceDefinitionList','items':[unserved]},
-                          {'kind':'CustomResourceDefinitionList','items':[pending]},
-                          {'kind':'CustomResourceDefinitionList','items':[crd(),crd()]}]:
+        for inventory in [{}, {'apiVersion':'v1','kind':'List','metadata':{},'items':{}},
+                          {'apiVersion':'v1','kind':'List','metadata':{},'items':[unserved]},
+                          {'apiVersion':'v1','kind':'List','metadata':{},'items':[pending]},
+                          {'apiVersion':'v1','kind':'List','metadata':{},'items':[crd(),crd()]}]:
             with self.subTest(inventory=inventory),patch.object(subject,'guard'), \
                     patch.object(subject,'kubectl',side_effect=self.fake_api(inventory)[0]), \
                     self.assertRaises(subject.ownership.OwnershipError): subject.peat()

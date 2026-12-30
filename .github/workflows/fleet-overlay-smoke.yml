@@ -424,17 +424,9 @@ jobs:
 
       - name: Validate Package CR namespaces exist
         if: steps.ci-metrics.outcome == 'success'
+        timeout-minutes: 2
         run: |
-          python3 scripts/ci_cluster.py guard
-          for ns in szl-a11oy szl-sentra szl-amaru szl-rosie szl-killinchu szl-defensive-control-plane; do
-            phase=$(kubectl get ns $ns -o jsonpath='{.status.phase}' 2>/dev/null || echo "Missing")
-            if [ "$phase" = "Active" ]; then
-              echo "  ✅  $ns Active"
-            else
-              echo "  ⛔  $ns phase=$phase"
-              exit 1
-            fi
-          done
+          python3 scripts/ci_namespaces.py active
         env:
           KUBECONFIG: ${{ env.KUBECONFIG }}
 

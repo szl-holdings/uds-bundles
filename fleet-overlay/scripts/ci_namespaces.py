@@ -158,12 +158,15 @@ def namespace_record(value: dict, name: str) -> dict:
     return {'name':name,'uid':meta['uid'],'spec':value['spec']}
 
 
-def stable_namespaces(deadline: float, records: list[dict]) -> None:
+def stable_namespaces(deadline: float, records: list[dict], require_active: bool = False) -> None:
     require(len(records) == len(NAMES) and [r.get('name') for r in records] == list(NAMES),
             'Namespace receipt inventory differs')
     for record in records:
         actual = strict_json(kubectl(deadline, 'get', 'namespace', record['name'], '-o', 'json'))
         require(namespace_record(actual, record['name']) == record, 'Namespace replaced or changed')
+        if require_active:
+            require(isinstance(actual.get('status'), dict) and actual['status'].get('phase') == 'Active',
+                    'Owned namespace is not Active')
 
 
 class UnixConnection(http.client.HTTPConnection):
@@ -393,7 +396,7 @@ def install() -> None:
     print('Fleet namespaces initialized; registry metadata bound, Pod pulls and Package readiness remain separately required')
 
 
-def verify() -> None:
+def verify(require_active: bool = False) -> None:
     deadline = time.monotonic() + 90
     with phase('verify-prepare'):
         sources()
@@ -407,7 +410,7 @@ def verify() -> None:
     with phase('verify-artifact'):
         verify_artifacts(directory, record)
     with phase('verify-namespaces'):
-        stable_namespaces(deadline, record['namespaces'])
+        stable_namespaces(deadline, record['namespaces'], require_active=require_active)
     with phase('verify-markers'):
         require([marker_record(deadline, marker) for marker in sources()[2]] == record['markers'], 'Namespace marker replaced')
     with phase('verify-metadata-session'):
@@ -421,7 +424,15 @@ def verify() -> None:
                         'Namespace registry metadata changed')
     with phase('verify-final-guard'):
         guard(deadline)
-    print('Owned namespace prerequisite identities remain bound; no credential contents read')
+    if require_active:
+        print('All six owned Fleet namespaces are Active with unchanged receipt identities; workload health remains separate')
+    else:
+        print('Owned namespace prerequisite identities remain bound; no credential contents read')
+
+
+def active() -> None:
+    """Recheck the original namespace receipt and all six Active phases within 90 seconds."""
+    verify(require_active=True)
 
 
 def main() -> int:
@@ -430,7 +441,7 @@ def main() -> int:
             require(sys.argv[2] == 'proxy.sock' and sys.argv[5] in ('optional','required'), 'Unexpected metadata arguments')
             print(json.dumps(metadata_request(Path(sys.argv[2]), sys.argv[3], sys.argv[4], sys.argv[5] == 'optional')))
             return 0
-        require(len(sys.argv) == 2 and sys.argv[1] in ('install','verify'), 'Unknown namespace prerequisite action')
+        require(len(sys.argv) == 2 and sys.argv[1] in ('install','verify','active'), 'Unknown namespace prerequisite action')
         globals()[sys.argv[1]]()
         return 0
     except NAMESPACE_ERRORS as error:

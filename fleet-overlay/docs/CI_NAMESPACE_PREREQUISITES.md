@@ -62,6 +62,15 @@ successful image pulls. Existing metrics/local-task helpers still use their
 previous client-side projections; the stronger server-side representation claim
 is specific to this new helper.
 
+The later smoke namespace check uses `ci_namespaces.py active`. It repeats the
+same receipt, source/artifact, UID/spec/label, marker and registry-state checks
+within the existing 90-second verification deadline, and additionally requires
+all six recorded namespaces to report `status.phase: Active`. Each API operation
+retains the existing pre/post ownership guard and request/process bounds; a final
+guard precedes acceptance. The workflow gives this read-only step a two-minute
+ceiling. A missing, replaced, terminating or non-Active namespace, timed-out read,
+or ownership change fails the step. This does not establish workload health.
+
 Install has a 300-second deadline, verification 90 seconds, with bounded process
 cleanup after expiry. The workflow provides seven minutes for both operations;
 its raw namespace outcome is required by the final public gate. Local demo uses

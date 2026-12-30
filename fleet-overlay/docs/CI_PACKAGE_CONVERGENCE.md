@@ -32,7 +32,18 @@ They retain the same deadline and ownership guards; raw messages and provider
 details are never emitted. Diagnostic absence or failure cannot qualify readiness.
 
 Peat remains an optional repository component requiring a separately installed
-operator. The CI helper reads CRD discovery explicitly. A confirmed missing
+operator. The CI helper reads CRD discovery explicitly. `kubectl get
+customresourcedefinitions -o json` normalizes its collected results to a generic
+`apiVersion: v1`, `kind: List`; the helper validates that exact envelope and every
+contained CRD's API/kind and identity. It rejects malformed/duplicate items and
+explicit incomplete pagination. Kubectl follows continuation pages, and any
+collection error returns a failing exit even when partial JSON was printed.
+That exit is checked before parsing, so partial stdout cannot become absence.
+The empty generic list uses `items: []`, unlike the separately reviewed typed
+metadata-list null representation. The source and actual synthetic-client
+evidence are recorded in `CI_PEAT_DISCOVERY_PROVENANCE.json`.
+
+A confirmed missing
 PeatNode CRD performs no write and reports **UNQUALIFIED**. Discovery/access errors,
 malformed or ambiguous definitions, an unserved API version, or an unestablished
 CRD fail. With a compatible established CRD, only the five exact repository
@@ -41,6 +52,8 @@ identity/spec and admitted resource UID/spec/generation are rechecked. Admission
 errors propagate. The successful admission path still reports **UNQUALIFIED**:
 no pinned Peat reconciliation/status contract or live mesh acceptance exists.
 No operator is installed and no invented status interpretation is used.
+This optional classifier does not alter `local_tasks.py deploy`: the complete
+Fleet package still requires an established compatible Peat CRD before deploy.
 
 Both helper results are copied to the GitHub job summary. Shell pipeline failure
 propagates, and raw Package/Peat outcomes gate the final public result. A successful

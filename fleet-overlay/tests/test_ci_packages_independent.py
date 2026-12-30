@@ -50,7 +50,7 @@ class PeatAPI:
     def __call__(self, deadline, *args, input_text=None):
         self.calls.append(args)
         if args[:2] == ("get", "customresourcedefinitions"):
-            return json.dumps({"kind": "CustomResourceDefinitionList", "items": [self.crd]})
+            return json.dumps({"apiVersion": "v1", "kind": "List", "metadata": {}, "items": [self.crd]})
         if args[:2] == ("get", "customresourcedefinition"):
             self.crd_reads += 1
             value = deepcopy(self.crd)
@@ -253,7 +253,7 @@ class IndependentConvergenceTests(unittest.TestCase):
 
     def test_confirmed_peat_absence_is_explicitly_unqualified_without_writes(self):
         output = io.StringIO()
-        with patch.object(m, "kubectl", return_value=json.dumps({"kind": "CustomResourceDefinitionList", "items": []})) as api, \
+        with patch.object(m, "kubectl", return_value=json.dumps({"apiVersion": "v1", "kind": "List", "metadata": {}, "items": []})) as api, \
              patch.object(m, "guard"), patch.object(m.time, "monotonic", return_value=0), contextlib.redirect_stdout(output):
             m.peat()
         self.assertEqual(api.call_count, 1)
@@ -263,8 +263,8 @@ class IndependentConvergenceTests(unittest.TestCase):
 
     def test_denied_or_malformed_discovery_never_uses_absence_path(self):
         invalid = [m.ownership.OwnershipError("discovery denied"), "not-json", "{}",
-                   json.dumps({"kind": "CustomResourceDefinitionList", "items": {}}),
-                   json.dumps({"kind": "CustomResourceDefinitionList", "items": ["malformed"]})]
+                   json.dumps({"apiVersion": "v1", "kind": "List", "metadata": {}, "items": {}}),
+                   json.dumps({"apiVersion": "v1", "kind": "List", "metadata": {}, "items": ["malformed"]})]
         for response in invalid:
             with self.subTest(response_type=type(response).__name__):
                 output = io.StringIO()
@@ -296,7 +296,7 @@ class IndependentConvergenceTests(unittest.TestCase):
                 self.assertEqual(api.create_calls, 0)
 
     def test_duplicate_peat_crd_is_ambiguous_not_absent(self):
-        response = json.dumps({"kind": "CustomResourceDefinitionList", "items": [crd_fixture(), crd_fixture()]})
+        response = json.dumps({"apiVersion": "v1", "kind": "List", "metadata": {}, "items": [crd_fixture(), crd_fixture()]})
         with patch.object(m, "kubectl", return_value=response) as api, patch.object(m, "guard"), \
              patch.object(m.time, "monotonic", return_value=0):
             with self.assertRaises(m.ownership.OwnershipError):
@@ -357,7 +357,7 @@ class IndependentConvergenceTests(unittest.TestCase):
 
     def test_peat_absence_final_guard_failure_does_not_report_unqualified(self):
         output = io.StringIO()
-        with patch.object(m, "kubectl", return_value=json.dumps({"kind": "CustomResourceDefinitionList", "items": []})), \
+        with patch.object(m, "kubectl", return_value=json.dumps({"apiVersion": "v1", "kind": "List", "metadata": {}, "items": []})), \
              patch.object(m, "guard", side_effect=[None, m.ownership.OwnershipError("context changed")]), \
              patch.object(m.time, "monotonic", return_value=0), contextlib.redirect_stdout(output):
             with self.assertRaises(m.ownership.OwnershipError):
