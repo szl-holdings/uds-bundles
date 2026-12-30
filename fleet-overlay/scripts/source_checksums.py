@@ -17,6 +17,21 @@ EXTRA_PATHS = (
     "tasks.yaml",
     "receipts/doctrine-pin.yaml",
     "scripts/source_checksums.py",
+    "configs/ci/core-artifacts.json",
+    "scripts/check-local-storage.sh",
+    "scripts/check_bootstrap_outcomes.py",
+    "scripts/ci_cluster.py",
+    "scripts/ci_core_artifacts.py",
+    "scripts/ci_metrics.py",
+    "scripts/ci_metrics_zarf.py",
+    "scripts/ci_network.py",
+    "scripts/ci_packages.py",
+    "scripts/install_ci_tool.py",
+    "scripts/local_context.py",
+    "scripts/local_demo.py",
+    "scripts/local_tasks.py",
+    "scripts/plan_lb_pool.py",
+    "scripts/requirements-ci-network.txt",
 )
 LINE_RE = re.compile(r"^([0-9a-f]{64})  ([^\x00\r\n]+)$")
 

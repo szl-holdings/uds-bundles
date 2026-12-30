@@ -1,0 +1,43 @@
+{
+  "scope": "disposable owned GitHub Actions cluster only",
+  "official_chart": {
+    "version": "3.13.0",
+    "url": "https://github.com/kubernetes-sigs/metrics-server/releases/download/metrics-server-helm-chart-3.13.0/metrics-server-3.13.0.tgz",
+    "bytes": 13979,
+    "sha256": "fb929902e3b7565663cdd1734f31d63735c932be1541a7228b5aeef6d2348a1f",
+    "release_asset_digest_matched": true
+  },
+  "official_image": {
+    "tag": "registry.k8s.io/metrics-server/metrics-server:v0.8.1",
+    "index_digest": "sha256:b2d2efaf5ac3b366ed0f839d2412a2c4279d4fc2a2a733f12c52133faed36c41",
+    "linux_amd64_manifest_digest": "sha256:6231fb0a1ffab76c92ab880f51a0d11b290f688373647bcedff85af025dfd8a9",
+    "manifest_sha256_matched": true,
+    "manifest_bytes": 3024,
+    "config_digest": "sha256:e76b3f3568b7f440dfd477c1d6de638d7769ba34c93eef999dee418eb72bc0e3",
+    "layer_digests": [
+      "sha256:fab8c4b3fa32236a59c44cc504a69b18788d5c17c045691c2d682267ae8cf468",
+      "sha256:bfb59b82a9b65e47d485e53b3e815bca3b3e21a095bd0cb88ced9ac0b48062bf",
+      "sha256:017886f7e1764618ffad6fbd503c42a60076c63adc16355cac80f0f311cae4c9",
+      "sha256:62de241dac5fe19d5f8f4defe034289006ddaa0f2cca735db4718fe2a23e504e",
+      "sha256:2780920e5dbfbe103d03a583ed75345306e572ec5a48cb10361f046767d9f29a",
+      "sha256:7c12895b777bcaa8ccae0605b4de635b68fc32d60fa08f421dc3818bf55ee212",
+      "sha256:3214acf345c0cc6bbdb56b698a41ccdefc624a09d6beb0d38b5de0b2303ecaf4",
+      "sha256:52630fc75a18675c530ed9eba5f55eca09b03e91bd5bc15307918bbc1a7e7296",
+      "sha256:dd64bf2dd177757451a98fcdc999a339c35dee5d9872d8f4dc69c8f3c4dd0112",
+      "sha256:4aa0ea1413d37a58615488592a0b827ea4b2e48fa5a77cf707d0e35f025e613f",
+      "sha256:dcaa5a89b0ccda4b283e16d0b4d0891cd93d5fe05c6798f7806781a6a2d84354",
+      "sha256:069d1e267530c2e681fbd4d481553b4d05f98082b18fafac86e7f12996dddd0b",
+      "sha256:15ffdbec9d0fbe2bed2e935c4cb8801af71b4ff7b044bfa2b169d65adfd8f07d"
+    ],
+    "image_layers_downloaded": false
+  },
+  "core_policy": {
+    "repository": "defenseunicorns/uds-core",
+    "commit": "ab4d223e98de265643110d5703d326f41275fccf",
+    "package_blob": "128f552a76df2cfe7c81dd6db069f3335c010f39",
+    "peer_policy_blob": "e9e0fb059cb0a04931bbc11e23d1169ea8ef7fab",
+    "reconciler_blob": "2184f874befc21eb10728eefb0ee2960cef4098a"
+  },
+  "provenance_scope": "Official HTTPS release asset and OCI index/child-manifest digests were independently hashed. Runtime pulls are pinned by child digest. No claim of downloaded image-layer byte inspection, package signature validation, rebuilt Core package, live deployment, or production readiness.",
+  "authenticated_requests": false
+}

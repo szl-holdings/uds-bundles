@@ -21,12 +21,12 @@ spec:
           app: szl-killinchu
     allow:
       - direction: Egress
-        description: "Keycloak OIDC token endpoint"
-        remoteNamespace: keycloak
+        description: "HTTPS OIDC issuer via tenant gateway"
+        remoteNamespace: istio-tenant-gateway
         remoteSelector:
-          app.kubernetes.io/name: keycloak
-        port: 8443
-        remoteProtocol: TLS
+          app.kubernetes.io/name: tenant-ingressgateway
+        port: 443
+        remoteProtocol: TCP
       - direction: Egress
         description: "Peat mesh QUIC CRDT sync"
         remoteNamespace: peat-system
@@ -53,9 +53,9 @@ spec:
           - /szl-operators
       secretConfig:
         name: szl-killinchu-oidc-secret
-        template: |
-          OIDC_CLIENT_ID: "{{ .clientId }}"
-          OIDC_CLIENT_SECRET: "{{ .secret }}"
+        template:
+          OIDC_CLIENT_ID: "clientField(clientId)"
+          OIDC_CLIENT_SECRET: "clientField(secret)"
           OIDC_ISSUER: "https://sso.uds.dev/realms/uds"
   monitor:
     - description: "szl-killinchu Prometheus metrics"

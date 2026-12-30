@@ -1,0 +1,9 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: szl-ci-metrics-image
+  namespace: metrics-server
+  labels:
+    szl.dev/ci-metrics-image: "true"
+data:
+  image: registry.k8s.io/metrics-server/metrics-server:v0.8.1@sha256:6231fb0a1ffab76c92ab880f51a0d11b290f688373647bcedff85af025dfd8a9

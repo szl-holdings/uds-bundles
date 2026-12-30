@@ -1,0 +1,185 @@
+{
+  "scope": "Owned disposable public CI cluster only; local unsigned image prerequisite, not a production artifact or rebuilt Core",
+  "uds": {
+    "version": "v0.32.0",
+    "sha256": "ad12917d1bfda029a8db2dace1bb873df6fa331f74b7f1f9edb13db4066e0834",
+    "release": "https://github.com/defenseunicorns/uds-cli/releases/tag/v0.32.0",
+    "release_asset_digest_and_checksums_matched": true
+  },
+  "zarf": {
+    "repository": "zarf-dev/zarf",
+    "version": "v0.77.0",
+    "commit": "b74471f19ddb6e8741a30b625bdcf2639f4d327e",
+    "tree_truncated": false,
+    "uds_cli_version": "v0.32.0",
+    "uds_dependency_source": "https://github.com/defenseunicorns/uds-cli/blob/v0.32.0/go.mod"
+  },
+  "sources": [
+    {
+      "path": "src/pkg/packager/deploy.go",
+      "blob": "c8da6c0c778452c1c0557f699af6d4bd7658ef8c",
+      "lines": [
+        437,
+        497,
+        524,
+        537
+      ],
+      "finding": "Non-connected components push their image list before installing charts/manifests.",
+      "url": "https://github.com/zarf-dev/zarf/blob/b74471f19ddb6e8741a30b625bdcf2639f4d327e/src/pkg/packager/deploy.go"
+    },
+    {
+      "path": "src/internal/packager/helm/post-render.go",
+      "blob": "15cb1ac4e5666a7513a3efdfe1e7301c865fe8e4",
+      "lines": [
+        75,
+        84,
+        113,
+        178,
+        228,
+        268
+      ],
+      "finding": "Explicit resource namespaces enter the renderer namespace set; managed registry credentials are applied there. Existing namespaces are not relabeled without adoption.",
+      "url": "https://github.com/zarf-dev/zarf/blob/b74471f19ddb6e8741a30b625bdcf2639f4d327e/src/internal/packager/helm/post-render.go"
+    },
+    {
+      "path": "src/internal/agent/hooks/pods.go",
+      "blob": "11f1c9df5c25d4ec1eac8158ff784e61d913acc8",
+      "lines": [
+        81,
+        128,
+        147,
+        151
+      ],
+      "finding": "Admission rewrites Pod images, replaces pull-secret references, and records original image annotations and the patched label; it does not seed images or create namespace credentials.",
+      "url": "https://github.com/zarf-dev/zarf/blob/b74471f19ddb6e8741a30b625bdcf2639f4d327e/src/internal/agent/hooks/pods.go"
+    },
+    {
+      "path": "src/pkg/transform/image.go",
+      "blob": "1a10ae09b9377d24176e5b67ea4d76a099e02524",
+      "lines": [
+        26,
+        46,
+        64,
+        106
+      ],
+      "finding": "Digest references retain the same digest at the registry host plus source path; tag is omitted in the rewritten digest reference.",
+      "url": "https://github.com/zarf-dev/zarf/blob/b74471f19ddb6e8741a30b625bdcf2639f4d327e/src/pkg/transform/image.go"
+    },
+    {
+      "path": "src/pkg/transform/image_test.go",
+      "blob": "13fd300c255e58c1d9d230eb24e28902f8688a22",
+      "lines": [
+        16,
+        18,
+        35,
+        39
+      ],
+      "finding": "Upstream fixtures include digest-only and tag-plus-digest transformation expectations.",
+      "url": "https://github.com/zarf-dev/zarf/blob/b74471f19ddb6e8741a30b625bdcf2639f4d327e/src/pkg/transform/image_test.go"
+    },
+    {
+      "path": "src/pkg/cluster/secrets.go",
+      "blob": "957f040d6e715dec042b212c86d57f01508036e5",
+      "lines": [
+        51,
+        105
+      ],
+      "finding": "Generated pull Secret has the managed-by=zarf label and kubernetes.io/dockerconfigjson type.",
+      "url": "https://github.com/zarf-dev/zarf/blob/b74471f19ddb6e8741a30b625bdcf2639f4d327e/src/pkg/cluster/secrets.go"
+    },
+    {
+      "path": "src/config/config.go",
+      "blob": "3cb646ebf6bf08f3b3ac9feb3754fabe39f65e76",
+      "lines": [
+        18,
+        35
+      ],
+      "finding": "Names include zarf-package- and private-registry.",
+      "url": "https://github.com/zarf-dev/zarf/blob/b74471f19ddb6e8741a30b625bdcf2639f4d327e/src/config/config.go"
+    },
+    {
+      "path": "src/internal/packager/helm/common.go",
+      "blob": "e5e9b97bbf4fb6668e5316251dfd3d19e3647173",
+      "lines": [
+        33,
+        74
+      ],
+      "finding": "Generated manifest Helm release name is zarf- plus SHA1 of raw-<package>-<component>-<manifest>.",
+      "url": "https://github.com/zarf-dev/zarf/blob/b74471f19ddb6e8741a30b625bdcf2639f4d327e/src/internal/packager/helm/common.go"
+    },
+    {
+      "path": "src/internal/packager/helm/chart.go",
+      "blob": "9e50533990a7868a2f7c8a9b3da23c2c886a463d",
+      "lines": [
+        108,
+        164
+      ],
+      "finding": "Existing generated releases are upgraded automatically; a separate absence preflight is needed to preserve no-adoption behavior.",
+      "url": "https://github.com/zarf-dev/zarf/blob/b74471f19ddb6e8741a30b625bdcf2639f4d327e/src/internal/packager/helm/chart.go"
+    },
+    {
+      "path": "src/pkg/cluster/zarf.go",
+      "blob": "0a82b9e977ef2c334e029e72f2fc4e2ed41ed2da",
+      "lines": [
+        155,
+        202
+      ],
+      "finding": "Zarf package state is written as a managed Secret in the zarf namespace and can be overwritten; preflight and installed UID binding are necessary.",
+      "url": "https://github.com/zarf-dev/zarf/blob/b74471f19ddb6e8741a30b625bdcf2639f4d327e/src/pkg/cluster/zarf.go"
+    },
+    {
+      "path": "src/pkg/state/state.go",
+      "blob": "6bacbb4f397879d80c61ae18c52b5f0ecdd0a590",
+      "lines": [
+        619,
+        629
+      ],
+      "finding": "Package state Secret is zarf-package-<package> when namespace override is absent.",
+      "url": "https://github.com/zarf-dev/zarf/blob/b74471f19ddb6e8741a30b625bdcf2639f4d327e/src/pkg/state/state.go"
+    },
+    {
+      "path": "packages/zarf-agent/chart/templates/webhook.yaml",
+      "blob": "ed63c1e1497cb60d8374a36f39417b5effbc088d",
+      "lines": [
+        1,
+        50
+      ],
+      "finding": "Skip/ignore labels exclude resources from mutation; these are not needed or recommended for this repair.",
+      "url": "https://github.com/zarf-dev/zarf/blob/b74471f19ddb6e8741a30b625bdcf2639f4d327e/packages/zarf-agent/chart/templates/webhook.yaml"
+    },
+    {
+      "path": "site/src/content/docs/commands/zarf_package_create.md",
+      "blob": "76bdf3c2cf59b60ba52ab9c1362d1d36cff8a46a",
+      "lines": [
+        29,
+        50
+      ],
+      "finding": "Package create exposes explicit architecture, output, and signing-key options.",
+      "url": "https://github.com/zarf-dev/zarf/blob/b74471f19ddb6e8741a30b625bdcf2639f4d327e/site/src/content/docs/commands/zarf_package_create.md"
+    },
+    {
+      "path": "site/src/content/docs/commands/zarf_package_deploy.md",
+      "blob": "23ff8d9bc0a1eea0b855f91afbb16a7bc515de7f",
+      "lines": [
+        30,
+        40
+      ],
+      "finding": "Package deploy exposes verification/key and package checksum controls.",
+      "url": "https://github.com/zarf-dev/zarf/blob/b74471f19ddb6e8741a30b625bdcf2639f4d327e/site/src/content/docs/commands/zarf_package_deploy.md"
+    }
+  ],
+  "source_files": {
+    "configs/ci/metrics-image-zarf.yaml": "c6f37270cc6fa2631bd7e91d9139fec2dd287536e7da9becf4cc4a639a339427",
+    "configs/ci/metrics-image-marker.yaml": "8d0b4d73b7add79cb6090babe7e33d916cd674b67b6d60eb86441acf6db9f7cf"
+  },
+  "local_package_qualification": {
+    "create_seconds": 21.355,
+    "archive_bytes": 22697987,
+    "archive_sha256": "5122b68fc9e8a13dfc9cc77de691209cb8a480a01072ad0947b267e836a24cf3",
+    "signed": false,
+    "default_sbom_enabled": true,
+    "definition_inspected_by_pinned_cli": true,
+    "cluster_effects": false
+  },
+  "remaining_acceptance": "Hosted registry seed, namespace credentials, rewritten Pod readiness, TLS, fresh metrics, Package convergence and optional Peat classification must pass on the exact published head."
+}

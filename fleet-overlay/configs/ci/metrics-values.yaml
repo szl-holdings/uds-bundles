@@ -1,0 +1,24 @@
+# Disposable CI only: both aggregation and kubelet certificates are verified.
+fullnameOverride: metrics-server
+image:
+  repository: registry.k8s.io/metrics-server/metrics-server
+  tag: v0.8.1@sha256:6231fb0a1ffab76c92ab880f51a0d11b290f688373647bcedff85af025dfd8a9
+apiService:
+  create: true
+  insecureSkipTLSVerify: false
+tls:
+  type: helm
+  clusterDomain: cluster.local
+  helm:
+    lookup: false
+    certDurationDays: 2
+metrics:
+  enabled: false
+serviceMonitor:
+  enabled: false
+addonResizer:
+  enabled: false
+args:
+  - --kubelet-certificate-authority=/var/run/secrets/kubernetes.io/serviceaccount/ca.crt
+nodeSelector:
+  kubernetes.io/arch: amd64

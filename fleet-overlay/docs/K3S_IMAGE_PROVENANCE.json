@@ -1,0 +1,76 @@
+{
+  "observed_at_utc": "2026-12-30T04:44:54.661468+00:00",
+  "repository": "ghcr.io/defenseunicorns/uds-k3d/k3s",
+  "tag": "v1.35.4-k3s1",
+  "resolved_tag_digest": "sha256:c69790791ace8f8791f0438949e2a062815604f2fdb74e0f5404f6ec95ce8cee",
+  "tag_media_type": "application/vnd.oci.image.index.v1+json",
+  "platforms": [
+    {
+      "architecture": "amd64",
+      "os": "linux"
+    },
+    {
+      "architecture": "arm64",
+      "os": "linux"
+    },
+    {
+      "architecture": "unknown",
+      "os": "unknown"
+    },
+    {
+      "architecture": "unknown",
+      "os": "unknown"
+    }
+  ],
+  "amd64_manifest_digest": "sha256:3b01485c12678569c25e91c19ab9af5c5469ab94eddb8e118ee728d46ef6bd24",
+  "manifest_media_type": "application/vnd.oci.image.manifest.v1+json",
+  "platform": {
+    "architecture": "amd64",
+    "os": "linux"
+  },
+  "config_digest": "sha256:cb694dd122ccdc63395d2126448f7be4acf2a7af17cc58db2b1fb45a93acfb9b",
+  "config_architecture": "amd64",
+  "config_os": "linux",
+  "source_labels": {
+    "org.opencontainers.image.created": "2026-04-27T22:21:49.397Z",
+    "org.opencontainers.image.revision": "5dc8fe6894219e2156c2ba82b1bee84cad674694",
+    "org.opencontainers.image.source": "https://github.com/k3s-io/k3s",
+    "org.opencontainers.image.url": "https://github.com/k3s-io/k3s",
+    "org.opencontainers.image.version": "v1.35.4-k3s1"
+  },
+  "layer_count": 7,
+  "layer_bytes_total": 88062527,
+  "metadata_only": true,
+  "layer_downloads": 0,
+  "authentication": "Anonymous public GHCR token, used in memory only",
+  "integrity": "Tag/child/config raw bytes hashed; child/config descriptors and sizes checked.",
+  "limit": "Immutable content identity only; no authenticated image-to-Kubernetes-source equivalence or signature qualification.",
+  "k3d_source_bindings": [
+    {
+      "path": "pkg/config/transform.go",
+      "git_blob": "969f9075aefef371dc439f6c45e0831e84180d2e",
+      "verified": true,
+      "url": "https://github.com/k3d-io/k3d/blob/v5.8.3/pkg/config/transform.go"
+    },
+    {
+      "path": "pkg/runtimes/docker/translate.go",
+      "git_blob": "9ef825e5dc32cb86972e37337c86d5f92537f159",
+      "verified": true,
+      "url": "https://github.com/k3d-io/k3d/blob/v5.8.3/pkg/runtimes/docker/translate.go"
+    },
+    {
+      "path": "pkg/runtimes/docker/container.go",
+      "git_blob": "98910a47949171215b29e88d78dcf051ebb163e3",
+      "verified": true,
+      "url": "https://github.com/k3d-io/k3d/blob/v5.8.3/pkg/runtimes/docker/container.go"
+    },
+    {
+      "path": "vendor/github.com/docker/docker/client/image_pull.go",
+      "git_blob": "1634c4c8006d79b6b57671af8e1acf9955ee9a0c",
+      "verified": true,
+      "url": "https://github.com/k3d-io/k3d/blob/v5.8.3/vendor/github.com/docker/docker/client/image_pull.go"
+    }
+  ],
+  "reference_contract": "k3d5.8.3 preserves the configured image string into Docker container configuration and pull; vendored Docker client parses normalized named references and gives digest priority over tag.",
+  "runtime_test_limit": "Pinned source execution contracts and stubbed k3d create regression only; no actual image pull/container creation."
+}

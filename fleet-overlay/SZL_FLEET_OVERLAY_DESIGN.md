@@ -92,6 +92,11 @@ szl-fleet-overlay/
 
 ### 4.1 Generic Package CR Template
 
+The OIDC rule selects the tenant gateway on TCP 443, matching the immutable
+Core package's rendered HTTPS target port. The configured issuer stays HTTPS.
+[The network contract](docs/PACKAGE_NETWORK_CONTRACT.md) distinguishes this
+source route correction from the still-unqualified live TLS and discovery path.
+
 ```yaml
 # configs/packages/package-<app>.yaml
 apiVersion: uds.dev/v1alpha1
@@ -114,14 +119,14 @@ spec:
         selector:
           app: szl-<app>
     allow:
-      # Egress to Keycloak for token introspection
+      # Egress to the HTTPS issuer through the tenant gateway
       - direction: Egress
-        description: "Keycloak OIDC endpoint"
-        remoteNamespace: keycloak
+        description: "HTTPS OIDC issuer via tenant gateway"
+        remoteNamespace: istio-tenant-gateway
         remoteSelector:
-          app.kubernetes.io/name: keycloak
-        port: 8443
-        remoteProtocol: TLS
+          app.kubernetes.io/name: tenant-ingressgateway
+        port: 443
+        remoteProtocol: TCP
       # Egress to peat-mesh for CRDT sync
       - direction: Egress
         description: "Peat mesh QUIC sync"
@@ -150,9 +155,9 @@ spec:
           - /szl-operators
       secretConfig:
         name: szl-<app>-oidc-secret
-        template: |
-          OIDC_CLIENT_ID: "{{ .clientId }}"
-          OIDC_CLIENT_SECRET: "{{ .secret }}"
+        template:
+          OIDC_CLIENT_ID: "clientField(clientId)"
+          OIDC_CLIENT_SECRET: "clientField(secret)"
           OIDC_ISSUER: "https://sso.uds.dev/realms/uds"
   monitor:
     - description: "szl-<app> metrics"
@@ -431,12 +436,12 @@ spec:
           app: szl-{{ .name }}
     allow:
       - direction: Egress
-        description: "Keycloak OIDC"
-        remoteNamespace: keycloak
+        description: "HTTPS OIDC issuer via tenant gateway"
+        remoteNamespace: istio-tenant-gateway
         remoteSelector:
-          app.kubernetes.io/name: keycloak
-        port: 8443
-        remoteProtocol: TLS
+          app.kubernetes.io/name: tenant-ingressgateway
+        port: 443
+        remoteProtocol: TCP
       {{- if .app.peatEnabled }}
       - direction: Egress
         description: "Peat mesh QUIC"
@@ -465,9 +470,9 @@ spec:
           - {{ .global.ssoGroup }}
       secretConfig:
         name: szl-{{ .name }}-oidc-secret
-        template: |
-          OIDC_CLIENT_ID: "{{ "{{" }} .clientId {{ "}}" }}"
-          OIDC_CLIENT_SECRET: "{{ "{{" }} .secret {{ "}}" }}"
+        template:
+          OIDC_CLIENT_ID: "clientField(clientId)"
+          OIDC_CLIENT_SECRET: "clientField(secret)"
           OIDC_ISSUER: "https://sso.{{ .global.domain }}/realms/uds"
   monitor:
     - description: "szl-{{ .name }} metrics"

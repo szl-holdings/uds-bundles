@@ -9,6 +9,10 @@
 > similar, which uds-bundles already has at its root), and on purpose: nothing beyond repository boilerplate.
 > Links to the old repository's tree in the Markdown files were rewritten to point here.
 
+The active root Fleet source and disposable smoke workflows are described in
+[`docs/CANONICAL_CI.md`](docs/CANONICAL_CI.md). Historical repository CI and release
+artifacts do not qualify this maintained copy.
+
 ---
 
 # szl-fleet-overlay — SZL Fleet Deployment Overlay
@@ -30,7 +34,15 @@ Layers doctrine-pinned, hash-chained modeled receipt fixtures on top of UDS Flee
 - [Zarf](https://docs.zarf.dev/getting-started/install/) v0.77+
 - [UDS CLI](https://uds.defenseunicorns.com/docs/getting-started/) v0.32+
 - [cosign](https://docs.sigstore.dev/cosign/installation/) v2.2+ (for signature verification)
-- A running UDS Core cluster (K3d for development: `uds deploy k3d-core`)
+- A separately qualified UDS Core cluster for the release path below. For a disposable Linux amd64 structural demo, use the owned lifecycle in [LOCAL_DEMO_OWNERSHIP.md](docs/LOCAL_DEMO_OWNERSHIP.md).
+
+## Owned local task entrypoints
+
+Use `uds run dev` for a fresh owned structural bootstrap and explicit `uds run build` /
+`uds run deploy-all` for the later artifact and DCP path. See
+[LOCAL_TASKS.md](docs/LOCAL_TASKS.md) for required keys/private access, source-bound
+builds, client-side receipt export and the distinct cleanup scopes. Historical
+release commands below do not qualify the new canonical source or a deployment.
 
 ## Quickstart — Register the Fleet and Deploy DCP
 
@@ -94,6 +106,26 @@ All variants share the same `Package` CR definitions in `configs/packages/` but 
 See [`SZL_FLEET_OVERLAY_DESIGN.md`](https://github.com/szl-holdings/uds-bundles/blob/main/fleet-overlay/SZL_FLEET_OVERLAY_DESIGN.md) for full architecture, Package CR spec, and receipt generation details.
 
 ---
+
+The pinned Zarf seed registry uses a persistent volume. Both CI and `make cluster-create`
+retain k3s local-path storage; `make uds-init` checks that its provisioner is ready and
+its StorageClass is default before initializing Zarf. An existing cluster created with
+local storage disabled will fail this check; inspect or deliberately recreate that test
+cluster instead of assuming a memory limit caused bootstrap failure.
+
+CI runs modeled receipt diagnostics even after a bootstrap failure, then requires successful
+cluster, storage, Zarf and UDS Core outcomes. A skipped or failed bootstrap stage fails the
+public job. Forks retain the separate explicitly unavailable private-image policy; passing
+public checks does not prove private-image access or production readiness.
+
+Core OCI artifacts are Zarf packages. CI and the explicit local structural demo
+deploy the digest-pinned `core-base` layer, then `core-identity-authorization`, using
+`uds zarf package deploy`. The separate `uds-bundle.yaml` preserves its full-Core
+scope and pins that package's index. The reviewed identities live in
+`configs/ci/core-artifacts.json`; byte identity does not establish a Core signature
+or authenticated artifact-to-source mapping. Package availability and application
+configuration remain live prerequisites; valid command shape alone does not
+establish deployment success.
 
 ## Fleet Application Inventory
 
@@ -160,20 +192,20 @@ Configs live in `configs/peat/`. Deploy via the Zarf or Helm variant — peat me
 
 ---
 
-## Deployment Order (strictly follows SHARED_CONTEXT.md sequence)
+## Bootstrap and deployment order
 
-```
-Phase                     Command
-─────────────────────────────────────────────────────────────────
-1. Zarf init (once)       uds zarf init --confirm
-2. Deploy uds-core        uds deploy oci://ghcr.io/defenseunicorns/packages/uds/core:1.5.0-upstream
-3. Pull fleet package     zarf package pull oci://ghcr.io/szl-holdings/packages/szl-fleet-overlay:0.2.0 --architecture amd64
-   Deploy fleet package   uds zarf package deploy zarf-package-szl-fleet-overlay-amd64-0.2.0.tar.zst --confirm
-   (or Helm variant)      helm upgrade --install szl-fleet-overlay ./chart -n szl-system --create-namespace \
-                            -f chart/values/prod.yaml
-4. Verify portal tiles    curl -sk https://portal.uds.dev/api/packages | jq '.[] | select(.name | startswith("szl"))'
-5. Verify source hashes   python3 scripts/source_checksums.py check
-```
+For the owned local structural demo, run `make preflight` then `make demo-up` from
+this directory. The wrapper requires storage, Zarf initialization, digest-pinned
+Core base/identity packages, authenticated metrics, and Package readiness in that
+order. It records local ownership and propagates stage failures. Use `make
+demo-tear-down` for scoped cleanup. See
+[LOCAL_DEMO_OWNERSHIP.md](docs/LOCAL_DEMO_OWNERSHIP.md) for prerequisites and limits.
+
+Release deployment still requires a separately qualified full-Core environment,
+the artifact verification above, private DCP image access, provisioned signing
+Secrets, and owner-controlled deployment acceptance. HTTPS checks must validate
+the certificate and hostname; the local structural demo supplies no production
+TLS, login, provider, or Peat mesh acceptance.
 
 ---
 
