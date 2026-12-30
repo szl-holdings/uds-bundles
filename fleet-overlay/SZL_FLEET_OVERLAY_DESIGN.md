@@ -651,9 +651,17 @@ Phase                     Command
 7. Verify source manifest python3 scripts/source_checksums.py check
 ```
 
-Before step 5, apply `configs/namespaces.yaml` and provision the two distinct
-64-hex DCP keys described in `README.md`. The five flagship Package CRs register
-pre-existing workloads; this overlay does not claim to deploy those five images.
+Before step 5, create the declared namespaces and provision the two distinct
+64-hex DCP keys described in `README.md`. Full Fleet Zarf deployment performs
+normal Zarf registry initialization for these namespaces. The direct Helm/manual
+Package path on a Zarf-enabled cluster requires that initialization first; plain
+namespace creation is insufficient for operator-created waypoint Pods. Fresh
+disposable clusters should use the [owned local demo](docs/LOCAL_DEMO_OWNERSHIP.md)
+and its [namespace prerequisite](docs/CI_NAMESPACE_PREREQUISITES.md), which is
+limited to fresh owned CI/demo allocations rather than production or existing
+clusters. The guarded `local_tasks` bootstrap followed by full Fleet deployment
+keeps its existing sequence. The five flagship Package CRs register pre-existing
+workloads; this overlay does not claim to deploy those five images.
 
 ---
 

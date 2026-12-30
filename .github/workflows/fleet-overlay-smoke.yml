@@ -343,18 +343,19 @@ jobs:
         env:
           KUBECONFIG: ${{ env.KUBECONFIG }}
 
-      - name: Apply SZL namespaces
+      - name: Initialize owned Fleet namespaces through Zarf
+        id: ci-namespaces
+        timeout-minutes: 7
         if: steps.ci-metrics.outcome == 'success'
         run: |
-          python3 scripts/ci_cluster.py guard
-          kubectl apply -f configs/namespaces.yaml
-          kubectl get ns | grep szl
+          python3 scripts/ci_namespaces.py install
+          python3 scripts/ci_namespaces.py verify
         env:
           KUBECONFIG: ${{ env.KUBECONFIG }}
 
       - name: Create and require current Fleet Package reconciliation
         id: fleet-packages
-        if: steps.ci-metrics.outcome == 'success'
+        if: steps.ci-metrics.outcome == 'success' && steps.ci-namespaces.outcome == 'success'
         timeout-minutes: 7
         run: |
           set -euo pipefail
@@ -462,12 +463,15 @@ jobs:
           PACKAGES_OUTCOME: ${{ steps.fleet-packages.outcome }}
           PEAT_OUTCOME: ${{ steps.peat-structural.outcome }}
           METRICS_OUTCOME: ${{ steps.ci-metrics.outcome }}
+          NAMESPACES_OUTCOME: ${{ steps.ci-namespaces.outcome }}
           NETWORK_OUTCOME: ${{ steps.ci-network.outcome }}
           CLUSTER_OUTCOME: ${{ steps.create-cluster.outcome }}
           STORAGE_OUTCOME: ${{ steps.local-storage.outcome }}
           ZARF_OUTCOME: ${{ steps.zarf-init.outcome }}
           CORE_OUTCOME: ${{ steps.uds-core.outcome }}
         run: |
+          test "${NAMESPACES_OUTCOME}" = success \
+            || { echo "::error::Owned Fleet namespace prerequisites were not verified"; exit 1; }
           test "${PACKAGES_OUTCOME}" = success \
             || { echo "::error::Fleet Package convergence was not verified"; exit 1; }
           test "${PEAT_OUTCOME}" = success \

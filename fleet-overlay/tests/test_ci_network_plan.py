@@ -111,7 +111,7 @@ class NetworkWorkflowTests(unittest.TestCase):
         for outcome in ("failure", "cancelled", "skipped", "", "success"):
             with self.subTest(outcome=outcome):
                 result = subprocess.run(["bash", "-e", "-c", gate["run"]], cwd=ROOT,
-                    env={**os.environ, "PACKAGES_OUTCOME": "success", "PEAT_OUTCOME": "success",
+                    env={**os.environ, "NAMESPACES_OUTCOME": "success", "PACKAGES_OUTCOME": "success", "PEAT_OUTCOME": "success",
                     "METRICS_OUTCOME": "success", "NETWORK_OUTCOME": outcome, **{name: "success" for name in
                         ("CLUSTER_OUTCOME", "STORAGE_OUTCOME", "ZARF_OUTCOME", "CORE_OUTCOME")}},
                     capture_output=True, text=True, timeout=5)

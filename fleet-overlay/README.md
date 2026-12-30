@@ -64,7 +64,9 @@ cosign verify-blob \
 uds zarf package deploy zarf-package-szl-fleet-overlay-amd64-0.2.0.tar.zst --confirm
 ```
 
-Before deployment, apply `configs/namespaces.yaml` and create `szl-defensive-control-plane-signing-keys` in `szl-defensive-control-plane` with two different 64-character lowercase hexadecimal values named `event-root-key-hex` and `evidence-key-hex`. Generate them independently through the cluster secret manager; never commit them. Zarf vendors the private DCP image into its seed registry. For direct Helm installs, set `apps.defensiveControlPlane.imagePullSecretName` to an existing `kubernetes.io/dockerconfigjson` Secret.
+Before full Fleet Zarf deployment, create the declared namespaces with `configs/namespaces.yaml` and create `szl-defensive-control-plane-signing-keys` in `szl-defensive-control-plane` with two different 64-character lowercase hexadecimal values named `event-root-key-hex` and `evidence-key-hex`. Generate them independently through the cluster secret manager; never commit them. Zarf vendors the private DCP image into its seed registry. For direct Helm installs, set `apps.defensiveControlPlane.imagePullSecretName` to an existing `kubernetes.io/dockerconfigjson` Secret.
+
+The full Fleet Zarf package performs normal registry initialization for its application namespaces during deployment. On a Zarf-enabled cluster, direct Helm or manual Package paths require that initialization before creating Package CRs; plain namespace creation is insufficient. For a fresh disposable cluster, use the maintained [owned local demo](docs/LOCAL_DEMO_OWNERSHIP.md) and its [namespace prerequisite](docs/CI_NAMESPACE_PREREQUISITES.md). That helper is limited to fresh owned CI/demo allocations; it is not a production or existing-cluster initialization tool. The guarded `local_tasks` bootstrap followed by full Fleet deployment retains its existing sequence.
 
 The DCP image is private while this overlay repository is public. Do not grant the public repository package-wide Actions access: GitHub warns that forks of a public repository may then be able to access a private package. Credentialed CI and the tag publisher instead require `DCP_PULL_USERNAME` and `DCP_PULL_TOKEN` Actions secrets for a dedicated low-privilege principal whose classic token has `read:packages` only. GitHub withholds those secrets from fork and Dependabot pull requests; those events explicitly report private-image pull, container self-smoke, and full Zarf build as `UNAVAILABLE` while public structural gates continue. Trusted same-repository PRs, pushes, and dispatches fail closed when either secret is absent. The `v0.2.0` publisher also fails closed until both secrets exist.
 
@@ -166,7 +168,7 @@ uds run validate
 
 ### Variant 2 — Helm Chart (GitOps / ArgoCD / Flux)
 
-Helm does not create the target application namespaces or any Secret values. Apply `configs/namespaces.yaml`, provision the two DCP signing keys, and—when pulling directly from private GHCR—precreate a registry Secret and set `apps.defensiveControlPlane.imagePullSecretName` before running the commands below. `--create-namespace` creates only `szl-system`.
+Helm does not create the target application namespaces or any Secret values. On Zarf-enabled clusters, initialize each application namespace through the normal Zarf deployment path before this direct Helm install; applying `configs/namespaces.yaml` alone does not initialize registry access for operator-created waypoint Pods. The full Fleet Zarf variant already performs that initialization. Provision the two DCP signing keys and—when pulling directly from private GHCR—precreate a registry Secret and set `apps.defensiveControlPlane.imagePullSecretName` before running the commands below. `--create-namespace` creates only `szl-system`. For fresh disposable clusters, follow the [owned local demo](docs/LOCAL_DEMO_OWNERSHIP.md) and [namespace prerequisite scope](docs/CI_NAMESPACE_PREREQUISITES.md).
 
 The DCP PVC carries `helm.sh/resource-policy: keep`; ordinary Helm uninstall and `uds run clean` preserve its SQLite evidence. Zarf removal is not claimed to preserve evidence. Destructive evidence removal is a separate, explicit operator action after an off-cluster backup and is intentionally not automated here.
 
@@ -304,8 +306,10 @@ no Keycloak SSO client, no ServiceMonitor.
 
 ### Apply stand-alone Package CRs
 
+UDS Core must be running and, on Zarf-enabled clusters, each target namespace must have normal Zarf registry initialization before these commands. Plain namespace creation or reapplying a Package does not supply it. The full Fleet Zarf package initializes its namespaces; fresh disposable users should use the [owned local demo](docs/LOCAL_DEMO_OWNERSHIP.md), whose [namespace helper](docs/CI_NAMESPACE_PREREQUISITES.md) refuses existing allocations and is not a production or general existing-cluster tool.
+
 ```bash
-# Apply a single flagship's Package CR (requires UDS Core already running)
+# Apply only after UDS Core and normal Zarf namespace initialization
 kubectl apply -f uds-packages/a11oy.yaml
 
 # Apply all at once

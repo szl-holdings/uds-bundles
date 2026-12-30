@@ -114,7 +114,8 @@ def stage(name: str) -> None:
             require(attempt < 3, "Local metrics qualification exhausted its bounded attempts")
             time.sleep(10)
     elif name == "packages":
-        execute(["kubectl", "--request-timeout=15s", "create", "-f", "configs/namespaces.yaml"], 60)
+        helper("ci_namespaces.py", "install", 330)
+        helper("ci_namespaces.py", "verify", 100)
         helper("ci_packages.py", "packages", 330)
     elif name == "peat":
         helper("ci_packages.py", "peat", 330)

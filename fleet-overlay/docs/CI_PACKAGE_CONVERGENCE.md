@@ -58,3 +58,7 @@ Pinned primary sources at `ab4d223e98de265643110d5703d326f41275fccf`:
 - [Package reconciler](https://github.com/defenseunicorns/uds-core/blob/ab4d223e98de265643110d5703d326f41275fccf/src/pepr/operator/reconcilers/package-reconciler.ts), blob `2184f874befc21eb10728eefb0ee2960cef4098a`.
 - [Readiness and failure helpers](https://github.com/defenseunicorns/uds-core/blob/ab4d223e98de265643110d5703d326f41275fccf/src/pepr/operator/reconcilers/index.ts), blob `ef72346a3faeaffa080f24a3d70fad81be17ebc9`.
 - [Package registration](https://github.com/defenseunicorns/uds-core/blob/ab4d223e98de265643110d5703d326f41275fccf/src/pepr/operator/index.ts), blob `4d8cee12996498448d6e80e74d7f70fa4e677e48`.
+
+The public and local demo paths first require the owned namespace prerequisite in
+[CI_NAMESPACE_PREREQUISITES.md](CI_NAMESPACE_PREREQUISITES.md). Its registry
+metadata checks do not replace the strict Package convergence contract above.

@@ -25,6 +25,7 @@ EXTRA_PATHS = (
     "scripts/ci_metrics.py",
     "scripts/ci_metrics_zarf.py",
     "scripts/ci_network.py",
+    "scripts/ci_namespaces.py",
     "scripts/ci_packages.py",
     "scripts/ci_package_events.py",
     "scripts/install_ci_tool.py",

@@ -526,7 +526,7 @@ class WorkflowNetworkGates(unittest.TestCase):
         self.assertEqual(step["env"]["NETWORK_OUTCOME"], "${{ steps.ci-network.outcome }}")
         for outcome in ("success", "failure", "cancelled", "skipped", "", "unknown"):
             with self.subTest(outcome=outcome):
-                environment = {**os.environ, "PACKAGES_OUTCOME": "success", "PEAT_OUTCOME": "success",
+                environment = {**os.environ, "NAMESPACES_OUTCOME": "success", "PACKAGES_OUTCOME": "success", "PEAT_OUTCOME": "success",
                     "METRICS_OUTCOME": "success", "NETWORK_OUTCOME": outcome, "CLUSTER_OUTCOME": "success",
                                "STORAGE_OUTCOME": "success", "ZARF_OUTCOME": "success", "CORE_OUTCOME": "success"}
                 result = subprocess.run(["bash", "-e", "-c", step["run"]], cwd=ROOT,

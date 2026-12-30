@@ -260,13 +260,16 @@ class MetricsReadbackTests(unittest.TestCase):
                              lambda hpa: hpa["metadata"].update(generation=value))
 
     def test_readback_phases_redact_exception_values_and_reject_unknown_labels(self):
+        def failing_readback(phase, error):
+            with metrics.readback_phase(phase):
+                raise error
+
         for phase in metrics.READBACK_PHASES:
             for error in (KeyError("synthetic-private-body"), ValueError("synthetic-private-body"),
                           OSError("synthetic-private-body")):
                 with self.subTest(phase=phase, error=type(error).__name__):
                     with self.assertRaises(metrics.ownership.OwnershipError) as caught:
-                        with metrics.readback_phase(phase):
-                            raise error
+                        failing_readback(phase, error)
                     self.assertEqual(str(caught.exception), f"Metrics readback phase {phase}: {type(error).__name__}")
         with self.assertRaisesRegex(metrics.ownership.OwnershipError, "Unexpected metrics readback phase"):
             with metrics.readback_phase("synthetic-private-body"):

@@ -1,6 +1,8 @@
 # WARHACKER DEMO RUNBOOK
 ## SZL Holdings — k3d Demo Cluster · June 9–19 2026
 
+These are historical operator notes. Use the maintained [owned local demo](LOCAL_DEMO_OWNERSHIP.md) for fresh disposable Linux clusters and read its [namespace prerequisite](CI_NAMESPACE_PREREQUISITES.md). On a Zarf-enabled cluster, direct Helm/manual Package operations require normal Zarf registry initialization in the application namespaces; plain namespace creation is insufficient. Full Fleet Zarf deployment already performs that initialization. The new helper is restricted to fresh owned CI/demo allocations, not production or arbitrary existing clusters; the guarded `local_tasks` bootstrap then full Fleet deployment sequence remains unchanged.
+
 **Version:** 1.0.0  
 **Doctrine:** v11 LOCKED 749/14/163 @ c7c0ba17 · Λ = Conjecture 1 · SLSA L1  
 **Section 889:** 5 vendors excluded (Huawei, ZTE, Hytera, Hikvision, Dahua)  
@@ -415,6 +417,8 @@ kubectl rollout restart deployment/keycloak -n keycloak
 
 **Context:** The UDS Operator (part of UDS Core) must be running before Package CRs can be processed.
 
+Before using the historical reapply snippet below, confirm normal Zarf namespace initialization. Reapplying a Package cannot initialize the registry credentials required by its waypoint Pods. For fresh disposable state, follow the [maintained owned workflow](LOCAL_DEMO_OWNERSHIP.md) and [namespace prerequisite](CI_NAMESPACE_PREREQUISITES.md); do not use that helper to adopt or repair an existing production namespace.
+
 **Fix:**
 ```bash
 export KUBECONFIG=/tmp/szl-demo-kubeconfig.yaml
@@ -422,7 +426,7 @@ export KUBECONFIG=/tmp/szl-demo-kubeconfig.yaml
 kubectl get pods -n uds-system
 # If UDS Operator is not running, UDS Core may not have fully deployed
 kubectl logs -n uds-system -l app=uds-operator --tail=50
-# Re-apply packages
+# Only after normal Zarf namespace initialization; reapply does not provide it.
 kubectl apply -f configs/packages/
 ```
 
