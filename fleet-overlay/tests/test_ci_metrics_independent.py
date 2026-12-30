@@ -2,11 +2,9 @@
 from __future__ import annotations
 
 import copy
-from datetime import datetime, timezone
 import importlib
 import json
 from pathlib import Path
-import subprocess
 import sys
 import tempfile
 import unittest
@@ -65,7 +63,7 @@ class LiveServiceTrust(unittest.TestCase):
             return json.dumps({"items": [self.pod]})
         if args[:2] == ("get", "endpointslices.discovery.k8s.io"):
             return json.dumps({"items": self.slices})
-        self.fail(f"Unexpected cluster fixture request: {args}")
+        raise self.failureException(f"Unexpected cluster fixture request: {args}")
 
     def check(self):
         with patch.object(metrics, "kubectl", side_effect=self.read):

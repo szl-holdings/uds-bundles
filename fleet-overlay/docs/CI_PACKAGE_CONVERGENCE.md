@@ -18,11 +18,18 @@ controller logs, external credentials or new workloads are read or installed.
 These requirements follow pinned Core 1.5.0 source. The successful reconciler sets
 Ready, a true readiness condition and the current generation; its failure helper
 retries and then marks Failed. `ReconciliationComplete` alone proves nothing:
-Core uses that reason with false conditions too. Admission does not mutate the
-Package spec, and the pinned schema has no defaults.
+Core uses that reason with false conditions too. The actual packaged CRD applies
+SSO defaults; the manifests now declare those defaults explicitly so strict
+admission binding is preserved. The pinned CRD replay is documented in
+[SSO_PACKAGE_CONTRACT.md](SSO_PACKAGE_CONTRACT.md).
 The metrics prerequisite's existing current-generation Package check now also
 requires exactly one `Ready=True` condition; its TLS, freshness and HPA checks
 remain intact.
+
+On a distinct observed retry, [bounded Event diagnostics](CI_PACKAGE_EVENTS.md)
+can emit a fixed source-backed failure category for the already bound Package.
+They retain the same deadline and ownership guards; raw messages and provider
+details are never emitted. Diagnostic absence or failure cannot qualify readiness.
 
 Peat remains an optional repository component requiring a separately installed
 operator. The CI helper reads CRD discovery explicitly. A confirmed missing
@@ -41,8 +48,8 @@ Peat step means its optional admission scope was classified, never that the mesh
 is operational. Private DCP and the existing aggregate gate remain unchanged.
 
 Current Package readiness proves operator convergence only. Application workload
-execution, credential consumption, the retained Keycloak 8443/HTTPS route gap,
-TLS/SNI trust, browser login, Peat operation and production deployment require
+execution, credential consumption, live OIDC routing, TLS/SNI trust, browser
+login, Peat operation and production deployment require
 separate acceptance. The existing namespace check and external HF health advisory
 do not replace those checks.
 

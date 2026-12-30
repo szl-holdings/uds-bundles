@@ -4,7 +4,6 @@ from __future__ import annotations
 import copy
 import importlib
 import json
-import os
 from pathlib import Path
 import sys
 import tempfile
@@ -86,7 +85,7 @@ class SeedIdentityControls(unittest.TestCase):
             return json.dumps(self.marker)
         if args[:2] == ("get", "service"):
             return json.dumps(self.service)
-        self.fail(f"Unexpected read {args}")
+        raise self.failureException(f"Unexpected read {args}")
 
     def command(self, *args, **kwargs):
         self.events.append(("run", args))
@@ -101,7 +100,7 @@ class SeedIdentityControls(unittest.TestCase):
             return ""
         if args[1] == "list":
             return json.dumps(self.releases if self.deployed or self.collision == "release" else [])
-        self.fail(f"Unexpected command {args}")
+        raise self.failureException(f"Unexpected command {args}")
 
     def absent(self, resources):
         self.assertEqual(resources, [seed.resource("ConfigMap", seed.PACKAGE, seed.NAMESPACE)])

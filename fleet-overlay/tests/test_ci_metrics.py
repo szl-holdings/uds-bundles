@@ -80,7 +80,7 @@ class RealChartTests(unittest.TestCase):
         key = base64.b64decode(metrics.only(resources, "Secret")["data"]["tls.key"], validate=True)
         cert_public = metrics.run("openssl", "x509", "-pubkey", "-noout", input_text=cert.decode())
         key_public = metrics.run("openssl", "pkey", "-pubout", input_text=key.decode())
-        self.assertTrue(cert_public == key_public)
+        self.assertEqual(cert_public, key_public)
 
     def test_tls_flag_overrides_unpinned_image_and_extra_workload_fail(self):
         for argument in ("--kubelet-insecure-tls", "--kubelet-certificate-authority=/untrusted",
@@ -270,7 +270,7 @@ class MetricsReadbackTests(unittest.TestCase):
                     self.assertEqual(str(caught.exception), f"Metrics readback phase {phase}: {type(error).__name__}")
         with self.assertRaisesRegex(metrics.ownership.OwnershipError, "Unexpected metrics readback phase"):
             with metrics.readback_phase("synthetic-private-body"):
-                self.fail("Untrusted phase accepted")
+                pass  # assertRaises itself rejects an accepted unknown phase.
 
     def test_gateway_hpa_missing_stale_inactive_or_nonnumeric_metrics_fail(self):
         mutations = [

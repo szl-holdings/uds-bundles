@@ -57,7 +57,7 @@ class MetricsImageIntegration(unittest.TestCase):
                 return self.pull
             if args[2] == "private-git-server":
                 return ""
-        self.fail("Unexpected image evidence read")
+        raise self.failureException("Unexpected image evidence read")
 
     def reach_metrics_inventory(self, image_record):
         output = io.StringIO()
@@ -182,7 +182,7 @@ class MetricsImageIntegration(unittest.TestCase):
                     if args[:2] == ("create", "-f"):
                         events.append("policy-create")
                         self.fail("Metrics policy creation reached after failed preparation")
-                    self.fail("Unexpected metrics API call")
+                    raise self.failureException("Unexpected metrics API call")
 
                 # This test isolates effect order after an already accepted chart
                 # render; separate real-Helm suites qualify chart/TLS contents.

@@ -7,10 +7,12 @@ from pathlib import Path
 import subprocess
 import sys
 import time
+from urllib.parse import quote, urlencode
 
 import yaml
 
 import ci_cluster as ownership
+import ci_package_events as events
 
 ROOT = Path(__file__).resolve().parents[1]
 APPS = ("a11oy", "sentra", "amaru", "rosie", "killinchu", "defensive-control-plane")
@@ -176,8 +178,41 @@ def create_absent(deadline: float, resources: list[dict], crd: dict) -> list[dic
     return recorded
 
 
+def collect_retry_diagnostics(deadline: float, recorded: dict) -> None:
+    """Observe only this owned Package's Events within the original deadline.
+
+    Diagnostic failures cannot qualify readiness. Ownership/deadline failures
+    remain fatal and are deliberately outside the optional evidence handling.
+    """
+    identity, _clients = events.expected_identity(recorded)
+    selector = (f"involvedObject.uid={identity['uid']},"
+                "type=Warning,reason=ReconciliationFailed")
+    url = (f"/api/v1/namespaces/{quote(identity['namespace'], safe='')}/events?"
+           + urlencode({"fieldSelector": selector, "limit": events.MAX_EVENTS}))
+    guard(deadline)
+    timeout = remaining(deadline, 5)
+    diagnostic = "READ_FAILED"
+    try:
+        result = ownership.bounded_process(
+            ["kubectl", f"--request-timeout={timeout:.3f}s", "get", "--raw", url],
+            timeout=timeout, cwd=ROOT)
+        if result.returncode == 0:
+            diagnostic = "INVALID_EVIDENCE"
+            categories = events.classify_events(result.stdout, recorded)
+            diagnostic = ",".join(categories) if categories else "NO_MATCHING_EVENTS"
+    except (ownership.OwnershipError, OSError, ValueError, TypeError,
+            RecursionError, subprocess.TimeoutExpired):
+        # Do not echo command output, exception values, raw Events or messages.
+        # Only the fixed read/validation category chosen above survives.
+        pass
+    guard(deadline)
+    remaining(deadline)
+    print(f"Package {recorded['metadata']['name']}: eventCategories={diagnostic}", flush=True)
+
+
 def wait_packages(deadline: float, recorded: list[dict]) -> None:
     previous = {}
+    diagnosed = set()
     while True:
         ready = True
         for value in recorded:
@@ -191,8 +226,18 @@ def wait_packages(deadline: float, recorded: list[dict]) -> None:
             state = (status.get("phase") or "Unset", observed, accepted)
             if previous.get(name) != state:
                 print(f"Package {name}: phase={state[0]}, generation={value['metadata']['generation']}, "
-                      f"observedGeneration={observed}, accepted={accepted}")
+                      f"observedGeneration={observed}, accepted={accepted}", flush=True)
                 previous[name] = state
+            if status.get("phase") == "Retrying":
+                attempt = status.get("retryAttempt")
+                # The producer retries at most four times. An absent/malformed
+                # counter gets one diagnostic attempt, without affecting the
+                # existing readiness predicates or emitting its raw value.
+                attempt = attempt if type(attempt) is int and 1 <= attempt <= 4 else None
+                transition = (value["metadata"]["uid"], attempt)
+                if transition not in diagnosed:
+                    diagnosed.add(transition)
+                    collect_retry_diagnostics(deadline, value)
             ready = accepted and ready
         # Final acceptance cannot use a sample that crossed the deadline or a
         # changed context, including when the last API call returned successfully.

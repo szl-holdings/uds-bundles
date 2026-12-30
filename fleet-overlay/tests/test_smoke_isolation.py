@@ -25,8 +25,8 @@ class SmokeIsolationTests(unittest.TestCase):
         self.assertNotIn("if", public)
         self.assertNotIn("secrets.", yaml.safe_dump(public))
         names = {step["name"] for step in public["steps"]}
-        self.assertTrue({"Create k3d cluster", "Validate committed modeled receipt chain",
-                         "Exercise receipt generator without changing committed artifacts"} <= names)
+        self.assertLessEqual({"Create k3d cluster", "Validate committed modeled receipt chain",
+                              "Exercise receipt generator without changing committed artifacts"}, names)
 
     def test_existing_required_context_is_an_unconditional_aggregate(self) -> None:
         gate = self.jobs["k3d-smoke"]

@@ -7,7 +7,6 @@ import http.client
 import io
 import ipaddress
 import json
-import os
 from pathlib import Path
 import platform
 import subprocess

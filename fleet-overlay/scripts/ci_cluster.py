@@ -37,6 +37,7 @@ def stop_process(process: subprocess.Popen, grace: float = 1.0) -> None:
             try:
                 os.killpg(process.pid, signal.SIGINT)
             except ProcessLookupError:
+                # The owned group may exit between observation and signaling.
                 pass
             deadline = time.monotonic() + grace
             while time.monotonic() < deadline:
@@ -49,6 +50,7 @@ def stop_process(process: subprocess.Popen, grace: float = 1.0) -> None:
         try:
             os.killpg(process.pid, signal.SIGKILL)
         except ProcessLookupError:
+            # An already absent group needs no signal; reap our leader below.
             pass
         process.wait(timeout=5)
 

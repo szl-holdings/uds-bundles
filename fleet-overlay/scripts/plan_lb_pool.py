@@ -113,6 +113,7 @@ def main():
         try:
             sys.stderr.write("invalid input\n")
         except OSError:
+            # Closed stderr must not turn invalid input into a successful result.
             pass
         return 1
 

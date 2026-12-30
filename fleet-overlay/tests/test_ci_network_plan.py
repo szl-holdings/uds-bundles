@@ -1,6 +1,5 @@
 """Exercise network snapshots and the real bounded address-planner subprocess."""
 import copy
-import importlib.util
 import json
 import os
 from pathlib import Path
